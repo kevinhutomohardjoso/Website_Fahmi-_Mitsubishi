@@ -242,6 +242,7 @@ export default function AdminThemeSeoTab({ profile, onSaved, notify }) {
         <ImageCropModal
           file={cropState.file}
           defaultAspect={cropState.field === 'share_image_url' ? '16:10' : 'free'}
+          forceJpeg={cropState.field === 'share_image_url'}
           onCancel={() => setCropState(null)}
           onConfirm={handleCropConfirm}
         />

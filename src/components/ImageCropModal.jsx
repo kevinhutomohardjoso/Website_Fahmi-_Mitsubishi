@@ -11,7 +11,7 @@ const ASPECT_OPTIONS = [
 /**
  * Modal pratinjau & crop gambar live (WYSIWYG canvas) sebelum dikompres (~300 KB) dan diunggah.
  */
-export default function ImageCropModal({ file, defaultAspect = 'free', onCancel, onConfirm }) {
+export default function ImageCropModal({ file, defaultAspect = 'free', forceJpeg = false, onCancel, onConfirm }) {
   const [loadedImg, setLoadedImg] = useState(null);
   const [aspectId, setAspectId] = useState(defaultAspect);
   const [zoom, setZoom] = useState(1);
@@ -137,7 +137,7 @@ export default function ImageCropModal({ file, defaultAspect = 'free', onCancel,
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       ctx.drawImage(loadedImg, sx, sy, cropW, cropH, 0, 0, outW, outH);
 
-      const keepAlpha = file.type === 'image/png' || file.type === 'image/webp';
+      const keepAlpha = !forceJpeg && (file.type === 'image/png' || file.type === 'image/webp');
       const outMime = keepAlpha ? 'image/png' : 'image/jpeg';
       const outExt = keepAlpha ? 'png' : 'jpg';
       const blob = await new Promise((resolve) => canvas.toBlob(resolve, outMime, 0.92));

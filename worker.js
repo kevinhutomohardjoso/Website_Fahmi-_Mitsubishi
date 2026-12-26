@@ -107,8 +107,10 @@ export default {
         .join('\n    ');
 
       let html = await assetResponse.text();
-      html = html.replace(/<title>[\s\S]*?<\/title>/i, `<title>${escapeHtml(title)}</title>`);
-      html = html.replace('</head>', `    ${metaTags}\n  </head>`);
+      html = html.replace(
+        /<title>[\s\S]*?<\/title>/i,
+        `<title>${escapeHtml(title)}</title>\n    ${metaTags}`
+      );
 
       const headers = new Headers(assetResponse.headers);
       headers.delete('content-length');
