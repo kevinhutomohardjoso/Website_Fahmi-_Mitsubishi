@@ -391,7 +391,7 @@ export default function LandingPage() {
                       <div className="overflow-hidden">
                         <img
                           id="heroUnitImg"
-                          src={heroSec?.image_url || featuredCar?.coverUrl}
+                          src={featuredCar?.coverUrl || heroSec?.image_url}
                           alt={featuredCar?.name || 'Unit Unggulan'}
                           className="w-full aspect-[16/10] object-cover bg-surface/10"
                         />

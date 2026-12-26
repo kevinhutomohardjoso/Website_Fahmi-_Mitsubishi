@@ -79,10 +79,12 @@ export default {
       const metaTags = [
         `<meta name="description" content="${escapeHtml(description)}" />`,
         `<meta property="og:type" content="website" />`,
+        `<meta property="og:site_name" content="${escapeHtml(profile?.sales_name || 'Katalog Mobil Resmi')}" />`,
         `<meta property="og:url" content="${escapeHtml(reqUrl.href)}" />`,
         `<meta property="og:title" content="${escapeHtml(title)}" />`,
         `<meta property="og:description" content="${escapeHtml(description)}" />`,
         image ? `<meta property="og:image" content="${escapeHtml(image)}" />` : '',
+        image ? `<meta property="og:image:secure_url" content="${escapeHtml(image)}" />` : '',
         `<meta name="twitter:card" content="${image ? 'summary_large_image' : 'summary'}" />`,
         `<meta name="twitter:title" content="${escapeHtml(title)}" />`,
         `<meta name="twitter:description" content="${escapeHtml(description)}" />`,
@@ -98,6 +100,7 @@ export default {
 
       const headers = new Headers(assetResponse.headers);
       headers.delete('content-length');
+      headers.set('content-type', 'text/html; charset=utf-8');
       headers.set('cache-control', 'no-cache');
       return new Response(html, {
         status: assetResponse.status,
