@@ -134,11 +134,15 @@ export default function ImageCropModal({ file, defaultAspect = 'free', onCancel,
       canvas.width = Math.max(1, outW);
       canvas.height = Math.max(1, outH);
       const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
       ctx.drawImage(loadedImg, sx, sy, cropW, cropH, 0, 0, outW, outH);
 
-      const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.9));
+      const keepAlpha = file.type === 'image/png' || file.type === 'image/webp';
+      const outMime = keepAlpha ? 'image/png' : 'image/jpeg';
+      const outExt = keepAlpha ? 'png' : 'jpg';
+      const blob = await new Promise((resolve) => canvas.toBlob(resolve, outMime, 0.92));
       const baseName = (file.name || 'foto').replace(/\.[^.]+$/, '');
-      const croppedFile = new File([blob], `${baseName}.jpg`, { type: 'image/jpeg' });
+      const croppedFile = new File([blob], `${baseName}.${outExt}`, { type: outMime });
       const compressed = await compressImage(croppedFile);
       await onConfirm(compressed);
     } finally {

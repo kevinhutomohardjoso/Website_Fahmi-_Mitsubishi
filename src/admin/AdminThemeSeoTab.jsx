@@ -251,7 +251,7 @@ function ImageUploadBox({ label, url, uploading, onUpload }) {
     <div className="flex items-center justify-between gap-3 p-3 rounded-[10px] border border-dashed border-outline bg-surface/50 hover:border-primary/60 transition-colors">
       <div className="flex items-center gap-3 min-w-0">
         {url ? (
-          <img src={url} alt={label} className="w-12 h-12 rounded-[8px] object-cover border border-outline shrink-0 bg-bg" />
+          <img src={url} alt={label} className="w-12 h-12 rounded-[8px] object-contain p-1 border border-outline shrink-0 bg-bg" />
         ) : (
           <div className="w-12 h-12 rounded-[8px] bg-bg border border-outline flex items-center justify-center text-muted shrink-0">
             <span className="material-symbols-outlined text-[20px]" aria-hidden="true">image</span>

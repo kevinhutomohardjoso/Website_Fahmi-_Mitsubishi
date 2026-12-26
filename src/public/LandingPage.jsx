@@ -1017,7 +1017,7 @@ export default function LandingPage() {
           <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 h-13 flex items-center justify-between gap-4">
             <a href="#beranda" className="flex items-center gap-2.5">
               {profile?.logo_url ? (
-                <img src={profile.logo_url} alt={salesName} className="w-8 h-8 rounded-lg object-cover" />
+                <img src={profile.logo_url} alt={salesName} className="w-9 h-9 rounded-md object-contain shrink-0" />
               ) : (
                 <span className="w-8 h-8 rounded-lg bg-primary text-on-primary flex items-center justify-center font-display text-[15px] font-bold">
                   {salesInitial}

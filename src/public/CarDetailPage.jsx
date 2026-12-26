@@ -258,7 +258,7 @@ export default function CarDetailPage() {
         <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 h-13 flex items-center justify-between gap-4">
           <Link to="/" className="flex items-center gap-2.5">
             {profile?.logo_url ? (
-              <img src={profile.logo_url} alt={salesName} className="w-8 h-8 rounded-lg object-cover" />
+              <img src={profile.logo_url} alt={salesName} className="w-9 h-9 rounded-md object-contain shrink-0" />
             ) : (
               <span className="w-8 h-8 rounded-lg bg-primary text-on-primary flex items-center justify-center font-display text-[15px] font-bold">
                 {salesInitial}
@@ -272,18 +272,6 @@ export default function CarDetailPage() {
 
           <div className="flex items-center gap-2.5">
             <ThemeToggle className="inline-flex items-center justify-center w-9 h-9 rounded-full bg-surface text-on-surface border border-outline hover:border-primary transition-colors" />
-            {profile?.whatsapp && (
-              <a
-                href={carWaUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={() => trackEvent('wa_click', car.id)}
-                className="inline-flex items-center justify-center gap-1.5 h-9 px-3.5 rounded-lg bg-whatsapp text-on-whatsapp font-label text-[13px] font-semibold hover:opacity-90 transition-colors"
-              >
-                <WhatsAppIcon className="w-4 h-4" />
-                <span>WhatsApp</span>
-              </a>
-            )}
           </div>
         </div>
       </header>

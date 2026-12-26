@@ -1,8 +1,10 @@
 /**
  * Kompres foto di browser sebelum diunggah ke Supabase Storage (~300 KB).
+ * Mempertahankan transparansi (PNG / WebP) untuk logo & gambar transparan.
  */
 export async function compressImage(file, targetBytes = 300 * 1024, maxDim = 1600) {
   if (!file || !file.type.startsWith('image/')) return file;
+  const keepAlpha = file.type === 'image/png' || file.type === 'image/webp' || file.type === 'image/gif';
   if (file.size <= targetBytes) return file;
 
   const bitmap = await createImageBitmap(file);
@@ -19,20 +21,24 @@ export async function compressImage(file, targetBytes = 300 * 1024, maxDim = 160
   canvas.width = width;
   canvas.height = height;
   const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, width, height);
   ctx.drawImage(bitmap, 0, 0, width, height);
   bitmap.close();
 
-  let quality = 0.86;
-  let blob = await canvasToBlob(canvas, 'image/jpeg', quality);
+  const outMime = keepAlpha ? 'image/webp' : 'image/jpeg';
+  const outExt = keepAlpha ? 'webp' : 'jpg';
+
+  let quality = 0.9;
+  let blob = await canvasToBlob(canvas, outMime, quality);
 
   while (blob && blob.size > targetBytes && quality > 0.35) {
     quality -= 0.1;
-    blob = await canvasToBlob(canvas, 'image/jpeg', quality);
+    blob = await canvasToBlob(canvas, outMime, quality);
   }
 
   if (!blob) return file;
   const baseName = (file.name || 'foto').replace(/\.[^.]+$/, '');
-  return new File([blob], `${baseName}.jpg`, { type: 'image/jpeg' });
+  return new File([blob], `${baseName}.${outExt}`, { type: outMime });
 }
 
 function canvasToBlob(canvas, type, quality) {
