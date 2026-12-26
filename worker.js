@@ -76,6 +76,18 @@ export default {
         image = `${reqUrl.origin}${image}`;
       }
 
+      if (image) {
+        try {
+          const imgCheck = await fetch(image, { method: 'HEAD' });
+          if (!imgCheck.ok) image = '';
+        } catch {
+          image = '';
+        }
+      }
+      if (!image) {
+        image = profile?.photo_url || `${reqUrl.origin}/images/image_2.png`;
+      }
+
       const metaTags = [
         `<meta name="description" content="${escapeHtml(description)}" />`,
         `<meta property="og:type" content="website" />`,
