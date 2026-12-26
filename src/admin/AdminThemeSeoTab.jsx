@@ -34,7 +34,11 @@ export default function AdminThemeSeoTab({ profile, onSaved, notify }) {
     setCropState(null);
     setUploadingField(field);
     try {
-      const url = await uploadMediaFile(compressed, 'branding');
+      let fileToUpload = compressed;
+      if (field === 'favicon_url') {
+        fileToUpload = await padSquareTransparent(compressed, 192);
+      }
+      const url = await uploadMediaFile(fileToUpload, 'branding');
       if (form[field]) await removeMediaByUrl(form[field]);
       const { error } = await supabase.from('profile').update({ [field]: url }).eq('id', 1);
       if (error) throw error;
@@ -237,7 +241,7 @@ export default function AdminThemeSeoTab({ profile, onSaved, notify }) {
       {cropState && (
         <ImageCropModal
           file={cropState.file}
-          defaultAspect={cropState.field === 'share_image_url' ? '16:10' : '1:1'}
+          defaultAspect={cropState.field === 'share_image_url' ? '16:10' : 'free'}
           onCancel={() => setCropState(null)}
           onConfirm={handleCropConfirm}
         />
@@ -275,3 +279,27 @@ const inputCls =
   'w-full h-9 px-3 rounded-[8px] border border-outline bg-surface/65 text-on-bg font-body text-[13px] font-medium focus:bg-bg focus:border-primary focus:ring-1 focus:ring-primary transition-colors';
 const textareaCls =
   'w-full min-h-[76px] px-3 py-2 rounded-[8px] border border-outline bg-surface/65 text-on-bg font-body text-[13px] font-medium focus:bg-bg focus:border-primary focus:ring-1 focus:ring-primary resize-y transition-colors';
+
+async function padSquareTransparent(file, size = 192) {
+  try {
+    const bmp = await createImageBitmap(file);
+    const canvas = document.createElement('canvas');
+    canvas.width = size;
+    canvas.height = size;
+    const ctx = canvas.getContext('2d');
+    ctx.clearRect(0, 0, size, size);
+    const scale = Math.min(size / bmp.width, size / bmp.height);
+    const dw = Math.round(bmp.width * scale);
+    const dh = Math.round(bmp.height * scale);
+    const dx = Math.round((size - dw) / 2);
+    const dy = Math.round((size - dh) / 2);
+    ctx.drawImage(bmp, dx, dy, dw, dh);
+    bmp.close();
+    const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
+    if (!blob) return file;
+    const base = (file.name || 'favicon').replace(/\.[^.]+$/, '');
+    return new File([blob], `${base}.png`, { type: 'image/png' });
+  } catch {
+    return file;
+  }
+}
