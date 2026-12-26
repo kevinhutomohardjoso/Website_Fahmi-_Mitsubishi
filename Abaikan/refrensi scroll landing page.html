@@ -1,0 +1,465 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#EFE9DF">
+<title>Cliff House — Six rooms above the Aegean</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=Geist+Mono:wght@400&display=swap" rel="stylesheet">
+<style>
+body { margin: 0; background: #EFE9DF; }
+
+.ch {
+  --wall: #EFE9DF; --paper: #F7F2E9; --blue: #18324C; --terra: #B4532F; --terra-text: #A54C2B; --peach: #E9A07F; --white: #FBF8F2; --mute: rgba(24,50,76,.7); --line: rgba(24,50,76,.16);
+  --grain: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .35 0 0 0 0 .28 0 0 0 0 .2 0 0 0 .07 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  --pad: clamp(20px,4vw,56px); --gap: clamp(40px,6vw,96px); --ease: cubic-bezier(.22,1,.36,1); --mono: "Geist Mono", ui-monospace, Menlo, Consolas, monospace;
+  background: var(--grain), var(--wall); color: var(--blue); font-family: "Archivo", "Helvetica Neue", Arial, sans-serif; -webkit-font-smoothing: antialiased;
+}
+.ch, .ch *, .ch *::before, .ch *::after { box-sizing: border-box; }
+.ch a { color: inherit; text-decoration: none; }
+.ch a:focus-visible { outline: 2px solid var(--terra); outline-offset: 3px; }
+:where(.ch) :where(p,h1,h2,h3,ol,ul,dl,dd,figure) { margin: 0; padding: 0; }
+.ch img { display: block; }
+.ch .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.ch .eyebrow { font: 400 11px/1.2 var(--mono); text-transform: uppercase; letter-spacing: .12em; color: var(--terra-text); }
+.ch .h2 { font-weight: 650; font-variation-settings: "wdth" 104; font-size: clamp(36px,4.4vw,68px); line-height: .98; letter-spacing: -.03em; }
+.ch .body { font-size: 16px; line-height: 1.55; color: var(--mute); max-width: 44ch; }
+.ch .btn { display: inline-flex; align-items: center; gap: 10px; background: var(--blue); color: var(--white); font-size: 14px; font-weight: 600; line-height: 1; padding: 15px 22px; border-radius: 999px; white-space: nowrap; transition: background 200ms var(--ease); }
+.ch .btn:hover { background: #0F2234; }
+.ch .btn-line { display: inline-flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 600; line-height: 1; padding: 14px 20px; border-radius: 999px; border: 1px solid var(--line); white-space: nowrap; transition: border-color 200ms var(--ease); }
+.ch .btn-line:hover { border-color: currentColor; }
+.ch .arrow { width: 14px; height: 14px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; }
+
+/* Hero */
+.ch .cliff { --e: 1; --b: 1; --side: 0px; --top: 0px; --bottom: 0px; --rt: 0px; --rb: 0px; --over: calc(clamp(0, (var(--e) - .78) * 6, 1) * 100%); position: relative; height: 100vh; height: 100svh; }
+.ch .cliff.is-scrolly { height: 260vh; }
+.ch .cliff .stage { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; background: radial-gradient(110% 80% at 18% 0%, rgba(255,251,243,.75), rgba(255,251,243,0) 60%), var(--grain), var(--wall); }
+.ch .cliff .type { position: absolute; left: 0; right: 0; top: 53%; transform: translateY(-50%); display: grid; justify-items: center; pointer-events: none; font-weight: 800; font-variation-settings: "wdth" 112; font-size: min(19vw, 34vh, 320px); line-height: .86; letter-spacing: -.035em; white-space: nowrap; }
+.ch .cliff .type span { display: block; }
+.ch .cliff .type-out { opacity: calc(1 - var(--e) * 2); }
+.ch .cliff .type-in { color: var(--white); opacity: calc(1 - var(--e) * 1.4); }
+.ch .cliff .media, .ch .cliff .pan { position: absolute; inset: 0; }
+.ch .cliff .pan { background: #D8CFC2; }
+.ch .cliff .photo { width: 100%; height: 100%; object-fit: cover; object-position: 50% 50%; transform: scale(calc(1.18 - .18 * var(--e))); }
+.ch .cliff .scrim { position: absolute; inset: 0; pointer-events: none; opacity: var(--e); background: linear-gradient(180deg, rgba(12,24,36,.5) 0%, rgba(12,24,36,0) 24%); }
+.ch .cliff .reveal { position: absolute; left: var(--side); right: var(--side); top: var(--top); bottom: var(--bottom); border-radius: var(--rt) var(--rt) var(--rb) var(--rb); pointer-events: none; box-shadow: inset 12px 16px 26px rgba(74,46,24,.42), inset 0 0 0 1px rgba(24,50,76,.1); opacity: calc(1 - var(--e) * 1.4); }
+.ch .cliff .caption, .ch .cliff .hint { position: absolute; left: 0; right: 0; text-align: center; font: 400 11px/1.2 var(--mono); text-transform: uppercase; letter-spacing: .12em; color: var(--mute); opacity: calc(1 - var(--e) * 3); }
+.ch .cliff .caption span, .ch .cliff .hint span { display: inline-block; }
+.ch .cliff .caption { bottom: calc(var(--bottom) - 34px); }
+.ch .cliff .hint { bottom: 22px; }
+.ch .cliff .nav { position: absolute; top: 0; left: 0; right: 0; z-index: 2; padding: var(--pad); display: flex; align-items: center; gap: 32px; color: color-mix(in srgb, var(--white) var(--over), var(--blue)); }
+.ch .cliff .mark { margin-right: auto; font-weight: 700; font-size: 20px; font-variation-settings: "wdth" 112; letter-spacing: .02em; }
+.ch .cliff .links { display: flex; gap: 32px; }
+.ch .cliff .links a { font-size: 14px; font-weight: 500; opacity: .72; transition: opacity 200ms var(--ease); }
+.ch .cliff .links a:hover { opacity: 1; }
+.ch .cliff .stay { font-size: 14px; font-weight: 600; line-height: 1; padding: 12px 18px; border-radius: 999px; background: color-mix(in srgb, var(--white) var(--over), var(--blue)); color: color-mix(in srgb, var(--blue) var(--over), var(--white)); }
+.ch .cliff .ledge { position: absolute; left: 0; right: 0; bottom: 0; z-index: 1; display: grid; grid-template-columns: minmax(0,1.3fr) minmax(0,1fr) auto; align-items: end; gap: 28px 56px; padding: 34px var(--pad) var(--pad); background: radial-gradient(80% 140% at 10% 0%, rgba(255,251,243,.7), rgba(255,251,243,0) 60%), var(--grain), var(--wall); box-shadow: 0 -18px 40px rgba(12,24,36,.18); transform: translateY(calc((1 - var(--b)) * (100% + 80px))); }
+.ch .cliff.is-scrolly:not(.is-open) .ledge { pointer-events: none; }
+.ch .cliff h1 { font-weight: 650; font-variation-settings: "wdth" 104; font-size: clamp(30px,3.4vw,52px); line-height: 1; letter-spacing: -.025em; }
+.ch .cliff .lede { margin-top: 14px; max-width: 42ch; font-size: 15px; line-height: 1.5; color: var(--mute); }
+.ch .cliff .facts div { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding: 10px 0; border-top: 1px solid var(--line); }
+.ch .cliff .facts div:last-child { border-bottom: 1px solid var(--line); }
+.ch .cliff dt { font: 400 11px/1.4 var(--mono); text-transform: uppercase; letter-spacing: .12em; color: var(--terra-text); }
+.ch .cliff dd { font-size: 14px; font-weight: 500; }
+.ch .cliff .book { display: grid; gap: 14px; justify-items: end; }
+.ch .cliff .price { font-size: 14px; color: var(--mute); white-space: nowrap; }
+.ch .cliff .price b { margin-right: 4px; font-size: 32px; font-weight: 700; font-variation-settings: "wdth" 104; letter-spacing: -.02em; color: var(--blue); }
+
+/* Rooms */
+.ch .rooms { padding: clamp(96px,11vw,160px) var(--pad); }
+.ch .rooms-in { display: grid; grid-template-columns: minmax(0,.9fr) minmax(0,1.1fr); gap: var(--gap); align-items: start; }
+.ch .rooms-pin { position: sticky; top: 40px; }
+.ch .rooms-arch { position: relative; aspect-ratio: 4 / 5.2; border-radius: 999px 999px 16px 16px / 300px 300px 16px 16px; overflow: hidden; background: #D8CFC2; box-shadow: inset 0 0 0 1px var(--line); }
+.ch .rooms-arch img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transform: scale(1.04); transition: opacity 500ms var(--ease), transform 1200ms var(--ease); }
+.ch .rooms-arch img.is-on { opacity: 1; transform: none; }
+.ch .rooms-arch::after { content: ""; position: absolute; inset: 0; background: linear-gradient(0deg, rgba(12,24,36,.5), rgba(12,24,36,0) 30%); pointer-events: none; }
+.ch .rooms-arch figcaption { position: absolute; z-index: 1; left: 24px; right: 24px; bottom: 22px; display: flex; justify-content: space-between; gap: 16px; color: var(--white); font: 400 11px/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; }
+.ch .rooms-text { display: grid; gap: 22px; margin-bottom: 48px; }
+.ch .rooms-list { list-style: none; border-top: 1px solid var(--line); }
+.ch .room { display: grid; grid-template-columns: 44px minmax(0,1fr) auto 24px; align-items: center; gap: 20px; padding: 22px 0; border-bottom: 1px solid var(--line); color: rgba(24,50,76,.55); transition: color 200ms var(--ease); }
+.ch .room .no { font: 400 11px/1 var(--mono); letter-spacing: .12em; color: var(--mute); }
+.ch .room .nm { font-size: clamp(22px,2.2vw,32px); font-weight: 600; letter-spacing: -.02em; font-variation-settings: "wdth" 104; }
+.ch .room .ds { display: block; margin-top: 6px; font-size: 14px; font-weight: 400; letter-spacing: 0; color: var(--mute); }
+.ch .room .pr { font-size: 14px; color: var(--mute); text-align: right; white-space: nowrap; }
+.ch .room .pr b { display: block; font-size: 18px; color: var(--blue); }
+.ch .room .arrow { opacity: 0; transform: translateX(-6px); transition: opacity 200ms var(--ease), transform 200ms var(--ease); }
+.ch .room.is-on { color: var(--blue); }
+.ch .room.is-on .no { color: var(--terra-text); }
+.ch .room.is-on .arrow { opacity: 1; transform: none; }
+.ch .room.is-out .pr b { font-size: 14px; color: var(--terra-text); }
+
+/* Table */
+.ch .table { padding: clamp(48px,6vw,80px) var(--pad) clamp(140px,14vw,200px); }
+.ch .table-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 48px; margin-bottom: 48px; }
+.ch .table-head .h2 { margin-top: 18px; }
+.ch .table-stage { position: relative; }
+.ch .table-photo { height: min(70vh, 640px); border-radius: 20px; overflow: hidden; background: #D8CFC2; }
+.ch .table-photo img { width: 100%; height: 100%; object-fit: cover; }
+.ch .menu { position: absolute; right: 56px; bottom: -56px; z-index: 1; width: 380px; padding: 30px 30px 26px; border-radius: 6px; transform: rotate(-2deg); background: var(--grain), var(--paper); box-shadow: 0 30px 60px rgba(12,24,36,.25), 0 2px 6px rgba(12,24,36,.12); }
+.ch .menu-top { display: flex; justify-content: space-between; align-items: center; padding-bottom: 16px; border-bottom: 1px solid var(--line); }
+.ch .menu-title { font-weight: 800; font-variation-settings: "wdth" 112; font-size: 26px; letter-spacing: -.02em; }
+.ch .stamp { display: grid; place-items: center; align-content: center; width: 62px; height: 62px; border-radius: 50%; border: 1.5px solid var(--terra); color: var(--terra); font: 400 10px/1.25 var(--mono); text-align: center; letter-spacing: .06em; transform: rotate(8deg); }
+.ch .menu ol { list-style: none; display: grid; gap: 14px; margin: 18px 0; }
+.ch .menu li { display: grid; gap: 3px; font-size: 15px; font-weight: 600; }
+.ch .menu li span { font-size: 13px; font-weight: 400; color: var(--mute); }
+.ch .menu-foot { display: flex; justify-content: space-between; gap: 16px; padding-top: 14px; border-top: 1px dashed var(--line); font: 400 11px/1.2 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--mute); }
+
+/* Getting Here */
+.ch .getting { padding: clamp(96px,11vw,160px) var(--pad); background: var(--blue); color: var(--white); }
+.ch .getting .eyebrow { color: var(--peach); }
+.ch .getting-in { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: var(--gap); align-items: center; }
+.ch .getting-photo { aspect-ratio: 4 / 4.6; border-radius: 999px 999px 18px 18px / 280px 280px 18px 18px; overflow: hidden; background: #2A4058; }
+.ch .getting-photo img { width: 100%; height: 100%; object-fit: cover; }
+.ch .getting-text { display: grid; gap: 28px; }
+.ch .ticket { display: grid; grid-template-columns: minmax(0,1fr) 120px; border-radius: 12px; overflow: hidden; background: var(--paper); color: var(--blue); box-shadow: 0 24px 60px rgba(0,0,0,.28); }
+.ch .ticket-main { display: grid; gap: 18px; padding: 26px 28px; }
+.ch .fromto { display: flex; align-items: center; gap: 18px; }
+.ch .port { display: grid; gap: 4px; }
+.ch .code { font-weight: 800; font-variation-settings: "wdth" 112; font-size: 44px; line-height: .9; letter-spacing: -.02em; }
+.ch .city { font: 400 11px/1 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--mute); }
+.ch .dash { flex: 1; height: 1px; background: repeating-linear-gradient(90deg, var(--blue) 0 6px, transparent 6px 12px); }
+.ch .ticket dl { display: grid; grid-template-columns: repeat(3, auto); gap: 6px 28px; justify-content: start; }
+.ch .ticket dt { font: 400 10px/1 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--mute); }
+.ch .ticket dd { font-size: 15px; font-weight: 600; }
+.ch .stub { display: grid; align-content: space-between; gap: 16px; padding: 26px 18px; background: var(--terra); color: var(--white); -webkit-mask: radial-gradient(circle 5px at 0 10px, transparent 98%, #000) 0 0 / 100% 20px repeat-y; mask: radial-gradient(circle 5px at 0 10px, transparent 98%, #000) 0 0 / 100% 20px repeat-y; }
+.ch .stub b { font-weight: 800; font-variation-settings: "wdth" 112; font-size: 34px; line-height: .9; }
+.ch .stub small { font: 400 10px/1.3 var(--mono); letter-spacing: .1em; text-transform: uppercase; opacity: 1; }
+.ch .steps { list-style: none; border-top: 1px solid rgba(251,248,242,.2); }
+.ch .steps li { display: flex; justify-content: space-between; gap: 16px; padding: 13px 0; border-bottom: 1px solid rgba(251,248,242,.2); font-size: 15px; }
+.ch .steps li span { font: 400 11px/1.6 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--peach); white-space: nowrap; }
+
+/* Closing */
+.ch .closing { --aw: clamp(220px,24vw,380px); --ah: calc(var(--aw) * 1.45); --cy: 44%; position: relative; height: max(720px, min(100vh, 1000px)); height: max(720px, min(100svh, 1000px)); overflow: hidden; }
+.ch .see { position: absolute; left: 0; right: 0; top: var(--cy); transform: translateY(-50%); display: grid; justify-items: center; pointer-events: none; font-weight: 800; font-variation-settings: "wdth" 112; font-size: min(17vw, 30vh, 300px); line-height: .86; letter-spacing: -.035em; white-space: nowrap; }
+.ch .see span { display: block; }
+.ch .see-in { color: var(--white); }
+.ch .see-win { position: absolute; inset: 0; background: #2A4058; clip-path: inset(calc(var(--cy) - var(--ah) / 2) calc(50% - var(--aw) / 2) calc(100% - var(--cy) - var(--ah) / 2) calc(50% - var(--aw) / 2) round calc(var(--aw) / 2) calc(var(--aw) / 2) 14px 14px); }
+.ch .see-win img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 40%; }
+.ch .see-shade { position: absolute; left: calc(50% - var(--aw) / 2); width: var(--aw); top: calc(var(--cy) - var(--ah) / 2); height: var(--ah); border-radius: calc(var(--aw) / 2) calc(var(--aw) / 2) 14px 14px; box-shadow: inset 12px 16px 26px rgba(74,46,24,.42), inset 0 0 0 1px rgba(24,50,76,.1); pointer-events: none; }
+.ch .closing-foot { position: absolute; left: var(--pad); right: var(--pad); bottom: clamp(48px,8vh,96px); display: grid; justify-items: center; gap: 18px; text-align: center; }
+.ch .note { font: 400 11px/1.4 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--mute); }
+.ch .row { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+
+/* Footer */
+.ch .foot { display: grid; grid-template-columns: minmax(0,1.4fr) repeat(3, minmax(0,1fr)); gap: 48px; padding: 80px var(--pad) 40px; border-top: 1px solid var(--line); }
+.ch .foot .mark { font-weight: 700; font-size: 24px; font-variation-settings: "wdth" 112; letter-spacing: .02em; }
+.ch .addr { margin-top: 16px; font-size: 15px; line-height: 1.6; color: var(--mute); }
+.ch .foot h3 { margin: 0 0 16px; font: 400 11px/1.2 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--terra-text); }
+.ch .foot ul { list-style: none; display: grid; gap: 10px; font-size: 15px; }
+.ch .foot ul a { opacity: .8; transition: opacity 200ms var(--ease); }
+.ch .foot ul a:hover { opacity: 1; }
+.ch .legal { grid-column: 1 / -1; display: flex; justify-content: space-between; gap: 16px; padding-top: 28px; margin-top: 24px; border-top: 1px solid var(--line); font: 400 11px/1.2 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--mute); }
+
+/* Motion */
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes ch-drift { from { transform: translate3d(0,0,0) scale(1); } to { transform: translate3d(-1.6%,1.2%,0) scale(1.05); } }
+  @keyframes ch-fade { from { opacity: 0; } }
+  @keyframes ch-down { from { opacity: 0; transform: translateY(-8px); } }
+  @keyframes ch-rise { from { opacity: 0; transform: translateY(24px); } }
+  .ch .cliff.is-scrolly .pan, .ch.is-js .see-win img { animation: ch-drift 16s ease-in-out infinite alternate both; }
+  .ch .cliff.is-scrolly.is-pending .media, .ch .cliff.is-scrolly.is-pending .nav a, .ch .cliff.is-scrolly.is-pending .type span, .ch .cliff.is-scrolly.is-pending .caption span, .ch .cliff.is-scrolly.is-pending .hint span { opacity: 0; }
+  .ch .cliff.is-ready .media { animation: ch-fade 900ms var(--ease) both; }
+  .ch .cliff.is-ready .mark { animation: ch-down 600ms var(--ease) 150ms both; }
+  .ch .cliff.is-ready .links a:nth-child(1) { animation: ch-down 600ms var(--ease) 200ms both; }
+  .ch .cliff.is-ready .links a:nth-child(2) { animation: ch-down 600ms var(--ease) 250ms both; }
+  .ch .cliff.is-ready .links a:nth-child(3) { animation: ch-down 600ms var(--ease) 300ms both; }
+  .ch .cliff.is-ready .stay { animation: ch-down 600ms var(--ease) 350ms both; }
+  .ch .cliff.is-ready .type span:nth-child(1) { animation: ch-rise 1000ms cubic-bezier(.16,1,.3,1) 250ms both; }
+  .ch .cliff.is-ready .type span:nth-child(2) { animation: ch-rise 1000ms cubic-bezier(.16,1,.3,1) 330ms both; }
+  .ch .cliff.is-ready .caption span { animation: ch-fade 800ms ease-out 700ms both; }
+  .ch .cliff.is-ready .hint span { animation: ch-fade 800ms ease-out 900ms both; }
+  .ch.is-js .rv { opacity: 0; transform: translateY(28px); transition: opacity 900ms var(--ease), transform 900ms var(--ease); }
+  .ch.is-js .rv.is-in { opacity: 1; transform: none; }
+  .ch.is-js .menu.rv { transform: translateY(28px) rotate(-2deg); }
+  .ch.is-js .menu.rv.is-in { transform: rotate(-2deg); }
+}
+
+/* Tablet */
+@media (max-width: 1099px) {
+  .ch .cliff .ledge { grid-template-columns: minmax(0,1fr) auto; gap: 22px 40px; }
+  .ch .cliff .facts { display: none; }
+  .ch .rooms-in { grid-template-columns: minmax(0,1fr) minmax(0,1.2fr); }
+  .ch .room { grid-template-columns: 36px minmax(0,1fr) auto; }
+  .ch .room .arrow { display: none; }
+  .ch .getting-in { grid-template-columns: minmax(0,.8fr) minmax(0,1fr); }
+  .ch .ticket { grid-template-columns: 1fr; }
+  .ch .stub { grid-auto-flow: column; align-items: center; justify-content: space-between; padding: 16px 22px; -webkit-mask: radial-gradient(circle 5px at 10px 0, transparent 98%, #000) 0 0 / 20px 100% repeat-x; mask: radial-gradient(circle 5px at 10px 0, transparent 98%, #000) 0 0 / 20px 100% repeat-x; }
+  .ch .stub br { display: none; }
+  .ch .foot { grid-template-columns: repeat(3, minmax(0,1fr)); }
+  .ch .foot > div:first-child { grid-column: 1 / -1; }
+}
+
+/* Phone */
+@media (max-width: 719px) {
+  .ch .cliff .links, .ch .cliff .caption { display: none; }
+  .ch .cliff .type { font-size: 22vw; }
+  .ch .cliff .photo { object-position: 64% 50%; }
+  .ch .cliff .ledge { grid-template-columns: 1fr; gap: 18px; padding: 24px var(--pad) var(--pad); }
+  .ch .cliff h1 { font-size: clamp(28px,8vw,36px); }
+  .ch .cliff .book { grid-auto-flow: column; justify-content: space-between; align-items: center; }
+  /* flex, not grid: a sticky grid item cannot leave its own row */
+  .ch .rooms-in { display: flex; flex-direction: column; align-items: stretch; }
+  .ch .getting-in { grid-template-columns: minmax(0,1fr); }
+  .ch .rooms-pin { top: 0; z-index: 1; padding: 12px 0 18px; background: var(--grain), var(--wall); }
+  .ch .rooms-arch { aspect-ratio: auto; height: 44vh; }
+  .ch .room { gap: 14px; padding: 18px 0; }
+  .ch .room .ds { font-size: 13px; }
+  .ch .table-head { display: grid; gap: 16px; }
+  .ch .table-photo { height: 56vh; }
+  .ch .menu { position: relative; right: auto; bottom: auto; width: auto; margin: -64px 12px 0; transform: rotate(-1deg); }
+  @media (prefers-reduced-motion: no-preference) {
+    .ch.is-js .menu.rv { transform: translateY(28px) rotate(-1deg); }
+    .ch.is-js .menu.rv.is-in { transform: rotate(-1deg); }
+  }
+  .ch .table { padding-bottom: 96px; }
+  .ch .getting-photo { aspect-ratio: 4 / 3.6; border-radius: 999px 999px 16px 16px / 200px 200px 16px 16px; }
+  .ch .ticket-main { padding: 22px 20px; }
+  .ch .code { font-size: 34px; }
+  .ch .ticket dl { gap: 6px 18px; }
+  .ch .steps li { display: grid; gap: 4px; }
+  .ch .closing { --aw: 46vw; height: 640px; }
+  .ch .see { font-size: 17vw; }
+  .ch .foot { grid-template-columns: repeat(2, minmax(0,1fr)); gap: 36px 24px; }
+  .ch .legal { display: grid; gap: 8px; }
+}
+
+/* Short landscape */
+@media (max-height: 539px) and (orientation: landscape) {
+  .ch .cliff .type { font-size: min(19vw, 28vh); top: 56%; }
+  .ch .cliff .lede, .ch .cliff .caption, .ch .cliff .facts { display: none; }
+  .ch .cliff h1 { font-size: clamp(24px,3.6vw,36px); }
+  .ch .cliff .ledge { padding-top: 20px; }
+  .ch .rooms-pin { top: 16px; }
+  .ch .rooms-arch { max-height: calc(100vh - 32px); }
+}
+</style>
+</head>
+<body>
+<div class="ch">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="ch-arrow" viewBox="0 0 16 16"><path d="M2 8h11M9 4l4 4-4 4"/></symbol></svg>
+<main id="main">
+
+<section class="cliff" aria-label="Cliff House guesthouse, Kea">
+  <div class="stage">
+    <p class="type type-out" aria-hidden="true"><span>CLIFF</span><span>HOUSE</span></p>
+    <div class="media">
+      <div class="pan">
+        <img class="photo"
+          src="https://cdn.foldline.co/assets/open-window/hero-1672.webp"
+          srcset="https://cdn.foldline.co/assets/open-window/hero-900.webp 900w,
+                  https://cdn.foldline.co/assets/open-window/hero-1280.webp 1280w,
+                  https://cdn.foldline.co/assets/open-window/hero-1672.webp 1672w"
+          sizes="100vw" width="1672" height="941" fetchpriority="high"
+          alt="A white guesthouse on a cliff above the Aegean, its long infinity pool on a stone terrace at golden hour">
+      </div>
+      <div class="scrim" aria-hidden="true"></div>
+      <p class="type type-in" aria-hidden="true"><span>CLIFF</span><span>HOUSE</span></p>
+      <div class="reveal" aria-hidden="true"></div>
+    </div>
+    <p class="caption"><span>Kea, Cyclades · 37.62°N 24.33°E</span></p>
+    <p class="hint"><span>Scroll to open ↓</span></p>
+    <nav class="nav" aria-label="Main">
+      <a class="mark" href="#">Cliff House</a>
+      <div class="links"><a href="#rooms">Rooms</a><a href="#table">Food</a><a href="#getting">Getting Here</a></div>
+      <a class="stay" href="#book">Book a Room</a>
+    </nav>
+    <div class="ledge">
+      <div class="pitch">
+        <h1>Cut into the cliff.<br>Open to the sea.</h1>
+        <p class="lede">Six rooms and one long pool on Kea, an hour by ferry from Athens.</p>
+      </div>
+      <dl class="facts">
+        <div><dt>Island</dt><dd>Kea, Cyclades</dd></div>
+        <div><dt>Ferry</dt><dd>1 h from Lavrio</dd></div>
+        <div><dt>Season</dt><dd>April to October</dd></div>
+      </dl>
+      <div class="book"><p class="price"><b>€280</b> / night</p><a class="btn" href="#book">Book a Room</a></div>
+    </div>
+  </div>
+</section>
+
+<section class="rooms" id="rooms" aria-labelledby="rooms-title">
+  <div class="rooms-in">
+    <div class="rooms-pin">
+    <figure class="rooms-arch rv">
+      <img class="is-on" src="https://cdn.foldline.co/assets/open-window/room-sea-1024.webp" srcset="https://cdn.foldline.co/assets/open-window/room-sea-640.webp 640w, https://cdn.foldline.co/assets/open-window/room-sea-1024.webp 1024w" sizes="(max-width: 719px) 100vw, 40vw" alt="The Sea Room: a limewashed bedroom with an arched window over the sea" loading="lazy">
+      <img src="https://cdn.foldline.co/assets/open-window/room-olive-1024.webp" srcset="https://cdn.foldline.co/assets/open-window/room-olive-640.webp 640w, https://cdn.foldline.co/assets/open-window/room-olive-1024.webp 1024w" sizes="(max-width: 719px) 100vw, 40vw" alt="The Olive Room: a white bedroom whose wooden door opens onto an old olive tree" loading="lazy">
+      <img src="https://cdn.foldline.co/assets/open-window/room-pool-1024.webp" srcset="https://cdn.foldline.co/assets/open-window/room-pool-640.webp 640w, https://cdn.foldline.co/assets/open-window/room-pool-1024.webp 1024w" sizes="(max-width: 719px) 100vw, 40vw" alt="The Pool Room: glass doors open from the bed onto steps down to the infinity pool" loading="lazy">
+      <img src="https://cdn.foldline.co/assets/open-window/room-terrace-1024.webp" srcset="https://cdn.foldline.co/assets/open-window/room-terrace-640.webp 640w, https://cdn.foldline.co/assets/open-window/room-terrace-1024.webp 1024w" sizes="(max-width: 719px) 100vw, 40vw" alt="The Terrace Suite: a daybed under a reed pergola beside a plunge pool at sunset" loading="lazy">
+      <img src="https://cdn.foldline.co/assets/open-window/room-lookout-1024.webp" srcset="https://cdn.foldline.co/assets/open-window/room-lookout-640.webp 640w, https://cdn.foldline.co/assets/open-window/room-lookout-1024.webp 1024w" sizes="(max-width: 719px) 100vw, 40vw" alt="The Lookout: a window seat under a wide window high above the sea at sunset" loading="lazy">
+      <img src="https://cdn.foldline.co/assets/open-window/room-cave-1024.webp" srcset="https://cdn.foldline.co/assets/open-window/room-cave-640.webp 640w, https://cdn.foldline.co/assets/open-window/room-cave-1024.webp 1024w" sizes="(max-width: 719px) 100vw, 40vw" alt="The Cave Room: a vaulted bedroom with a stone wall and a round window to the sea" loading="lazy">
+      <figcaption><span class="rooms-cap">01 · Sea Room</span><span>Faces west</span></figcaption>
+    </figure>
+    </div>
+    <div>
+      <div class="rooms-text rv"><p class="eyebrow">Rooms</p><h2 class="h2" id="rooms-title">Six rooms.<br>No two alike.</h2><p class="body">Each one faces west, over the water. Pick one to see it.</p></div>
+      <ol class="rooms-list">
+        <li><a class="room is-on" href="#"><span class="no">01</span><span class="nm">Sea Room<span class="ds">An arched window over the water</span></span><span class="pr">from<b>€280</b></span><svg class="arrow" aria-hidden="true"><use href="#ch-arrow"/></svg></a></li>
+        <li><a class="room" href="#"><span class="no">02</span><span class="nm">Olive Room<span class="ds">Under the old olive tree</span></span><span class="pr">from<b>€260</b></span><svg class="arrow" aria-hidden="true"><use href="#ch-arrow"/></svg></a></li>
+        <li><a class="room" href="#"><span class="no">03</span><span class="nm">Pool Room<span class="ds">Three steps from the long pool</span></span><span class="pr">from<b>€320</b></span><svg class="arrow" aria-hidden="true"><use href="#ch-arrow"/></svg></a></li>
+        <li><a class="room is-out" href="#"><span class="no">04</span><span class="nm">Terrace Suite<span class="ds">Its own plunge pool and pergola</span></span><span class="pr"><b>Booked to June</b></span><svg class="arrow" aria-hidden="true"><use href="#ch-arrow"/></svg></a></li>
+        <li><a class="room" href="#"><span class="no">05</span><span class="nm">Lookout<span class="ds">The highest room on the cliff</span></span><span class="pr">from<b>€340</b></span><svg class="arrow" aria-hidden="true"><use href="#ch-arrow"/></svg></a></li>
+        <li><a class="room" href="#"><span class="no">06</span><span class="nm">Cave Room<span class="ds">Cut into the rock, cool all summer</span></span><span class="pr">from<b>€300</b></span><svg class="arrow" aria-hidden="true"><use href="#ch-arrow"/></svg></a></li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<section class="table" id="table" aria-labelledby="table-title">
+  <div class="table-head rv"><div><p class="eyebrow">The Table</p><h2 class="h2" id="table-title">Dinner at eight.<br>One long table.</h2></div><p class="body">Whatever the boats brought in that morning, cooked over vine wood and eaten together while the sun goes down.</p></div>
+  <div class="table-stage">
+    <div class="table-photo rv"><img src="https://cdn.foldline.co/assets/open-window/table-1536.webp" srcset="https://cdn.foldline.co/assets/open-window/table-900.webp 900w, https://cdn.foldline.co/assets/open-window/table-1536.webp 1536w" sizes="100vw" alt="A long dinner table under a reed pergola on the terrace at dusk, candles lit, the sea behind" loading="lazy" style="object-position:50% 62%"></div>
+    <div class="menu rv">
+      <div class="menu-top"><p class="menu-title">Tonight</p><p class="stamp">20:00<br>KEA</p></div>
+      <ol>
+        <li>Tomatoes and capers<span>Kea sea salt, our own oil</span></li>
+        <li>Red mullet from Korissia<span>Lemon, wild greens</span></li>
+        <li>Figs with thyme honey<span>From the hill behind the house</span></li>
+        <li>Assyrtiko by the carafe<span>Or ask for the list</span></li>
+      </ol>
+      <p class="menu-foot"><span>€48 a guest</span><span>Fridays: open table</span></p>
+    </div>
+  </div>
+</section>
+
+<section class="getting" id="getting" aria-labelledby="getting-title">
+  <div class="getting-in">
+    <div class="getting-photo rv"><img src="https://cdn.foldline.co/assets/open-window/harbour-1672.webp" srcset="https://cdn.foldline.co/assets/open-window/harbour-900.webp 900w, https://cdn.foldline.co/assets/open-window/harbour-1672.webp 1672w" sizes="(max-width: 719px) 100vw, 50vw" alt="Korissia harbour in the morning, fishing boats at the quay and a ferry coming into the bay" loading="lazy" style="object-position:86% 50%"></div>
+    <div class="getting-text">
+      <div class="rv" style="display:grid;gap:18px"><p class="eyebrow">Getting Here</p><h2 class="h2" id="getting-title">Two hours from Athens.<br>A world away.</h2></div>
+      <div class="ticket rv">
+        <div class="ticket-main">
+          <div class="fromto"><p class="port"><span class="code">LAV</span><span class="city">Lavrio</span></p><span class="dash" aria-hidden="true"></span><p class="port"><span class="code">KEA</span><span class="city">Korissia</span></p></div>
+          <dl><dt>Departs</dt><dt>Takes</dt><dt>Runs</dt><dd>07:30 · 17:30</dd><dd>1 hour</dd><dd>Apr – Oct</dd></dl>
+        </div>
+        <p class="stub"><b>1&nbsp;h</b><small>We meet <br>every boat</small></p>
+      </div>
+      <ol class="steps rv">
+        <li>Athens Airport to Lavrio<span>40 min by taxi</span></li>
+        <li>Lavrio to Korissia<span>1 h by ferry</span></li>
+        <li>Korissia to Cliff House<span>15 min, we drive</span></li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<section class="closing" id="book" aria-labelledby="book-title">
+  <p class="see see-out" aria-hidden="true"><span>SEE YOU</span><span>ON KEA</span></p>
+  <div class="see-win">
+    <img src="https://cdn.foldline.co/assets/open-window/bluehour-1672.webp" srcset="https://cdn.foldline.co/assets/open-window/bluehour-1280.webp 1280w, https://cdn.foldline.co/assets/open-window/bluehour-1672.webp 1672w" sizes="100vw" alt="" loading="lazy">
+    <p class="see see-in" aria-hidden="true"><span>SEE YOU</span><span>ON KEA</span></p>
+  </div>
+  <span class="see-shade" aria-hidden="true"></span>
+  <div class="closing-foot rv">
+    <h2 class="sr" id="book-title">See you on Kea</h2>
+    <p class="note">Open April to October · From €280 a night</p>
+    <div class="row"><a class="btn" href="#">Book a Room</a><a class="btn-line" href="#">Ask Us Anything</a></div>
+  </div>
+</section>
+
+</main>
+
+<footer class="foot">
+  <div><p class="mark">Cliff House</p><p class="addr">Korissia, Kea<br>Cyclades 840 02, Greece</p></div>
+  <div><h3>Stay</h3><ul><li><a href="#rooms">Rooms</a></li><li><a href="#table">Food</a></li><li><a href="#getting">Getting Here</a></li></ul></div>
+  <div><h3>Ask</h3><ul><li><a href="#">Write to Us</a></li><li><a href="#">Gift a Stay</a></li><li><a href="#">Press</a></li></ul></div>
+  <div><h3>Follow</h3><ul><li><a href="#">Instagram</a></li><li><a href="#">Journal</a></li><li><a href="#">Newsletter</a></li></ul></div>
+  <p class="legal"><span>© 2027 Cliff House</span><span>Open April to October</span></p>
+</footer>
+
+</div>
+<script>
+(function () {
+  var page = document.querySelector('.ch');
+  page.classList.add('is-js');
+
+  // Rooms: the arch shows the room under the pointer or in focus
+  var rooms = [].slice.call(page.querySelectorAll('.room'));
+  var shots = [].slice.call(page.querySelectorAll('.rooms-arch img'));
+  var cap = page.querySelector('.rooms-cap');
+  function show(i) {
+    rooms.forEach(function (r, j) { r.classList.toggle('is-on', i === j); });
+    shots.forEach(function (m, j) { m.classList.toggle('is-on', i === j); });
+    cap.textContent = rooms[i].querySelector('.no').textContent + ' · ' + rooms[i].querySelector('.nm').firstChild.textContent.trim();
+  }
+  rooms.forEach(function (r, i) {
+    r.addEventListener('pointerenter', function () { show(i); });
+    r.addEventListener('focus', function () { show(i); });
+    r.addEventListener('click', function (e) {
+      // placeholder rows: a tap shows the room instead of jumping to the top of the page
+      if (r.getAttribute('href') === '#') e.preventDefault();
+      show(i);
+    });
+  });
+
+  // blocks below the hero rise in once
+  var blocks = [].slice.call(page.querySelectorAll('.rv'));
+  if (!('IntersectionObserver' in window) || !window.matchMedia('(prefers-reduced-motion: no-preference)').matches) {
+    blocks.forEach(function (b) { b.classList.add('is-in'); });
+  } else {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) { if (en.isIntersecting) { en.target.classList.add('is-in'); io.unobserve(en.target); } });
+    }, { rootMargin: '0px 0px -12% 0px' });
+    blocks.forEach(function (b) { io.observe(b); });
+  }
+})();
+
+(function () {
+  var root = document.querySelector('.cliff');
+  root.classList.add('is-pending');
+  if (!window.matchMedia('(prefers-reduced-motion: no-preference)').matches) {
+    root.classList.remove('is-pending');
+    return;
+  }
+  root.classList.add('is-scrolly');
+  var stage = root.querySelector('.stage');
+  var media = root.querySelector('.media');
+
+  var clamp = function (v, a, b) { return Math.min(b, Math.max(a, v)); };
+  var easeInOutCubic = function (x) { return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
+
+  function update() {
+    pending = 0;
+    var sectionTop = root.getBoundingClientRect().top + window.scrollY;
+    var W = stage.clientWidth, H = stage.clientHeight;
+    var travel = root.offsetHeight - H;
+    var p = travel > 0 ? clamp((window.scrollY - sectionTop) / travel, 0, 1) : 1;
+    var e = easeInOutCubic(clamp(p / 0.7, 0, 1));
+    var b = 1 - Math.pow(1 - clamp((p - 0.72) / 0.28, 0, 1), 3);
+    var phone = window.matchMedia('(max-width: 719px)').matches;
+    var w0 = phone ? 0.56 * W : clamp(0.22 * W, 200, 420);
+    var h0 = Math.min((phone ? 0.48 : 0.6) * H, w0 * 1.45);
+    var cy = 0.53 * H;
+    var w = w0 + (W - w0) * e;
+    var side = (W - w) / 2;
+    var top = (cy - h0 / 2) * (1 - e);
+    var bottom = (H - cy - h0 / 2) * (1 - e);
+    var rTop = (w0 / 2) * (1 - e);
+    var rBottom = 14 * (1 - e);
+    media.style.clipPath = 'inset(' + top + 'px ' + side + 'px ' + bottom + 'px ' + side + 'px round ' +
+      rTop + 'px ' + rTop + 'px ' + rBottom + 'px ' + rBottom + 'px)';
+    root.style.setProperty('--e', e);
+    root.style.setProperty('--b', b);
+    root.style.setProperty('--side', side + 'px');
+    root.style.setProperty('--top', top + 'px');
+    root.style.setProperty('--bottom', bottom + 'px');
+    root.style.setProperty('--rt', rTop + 'px');
+    root.style.setProperty('--rb', rBottom + 'px');
+    root.classList.toggle('is-open', b >= 0.5);
+  }
+  var pending = 0;
+  function schedule() { if (!pending) pending = requestAnimationFrame(update); }
+  window.addEventListener('scroll', schedule, { passive: true });
+  window.addEventListener('resize', schedule, { passive: true });
+  update();
+
+  var started = false;
+  function ready() { if (started) return; started = true; root.classList.remove('is-pending'); root.classList.add('is-ready'); }
+  setTimeout(ready, 800);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(ready, ready);
+})();
+</script>
+</body>
+</html>

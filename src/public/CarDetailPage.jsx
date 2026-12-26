@@ -1,0 +1,698 @@
+import { useState, useEffect, useCallback, useRef } from 'react';
+import { Link, useParams } from 'react-router-dom';
+import { supabase, isSupabaseConfigured } from '../lib/supabase';
+import { formatRupiah, buildWaUrl, fillWaTemplate } from '../lib/format';
+import { trackEvent } from '../lib/events';
+import { applyProfileBranding } from '../lib/theme';
+import { WhatsAppIcon, ThemeToggle } from '../components/Icons';
+import { LoadingState, ErrorState, EmptyState } from '../components/StatusStates';
+
+const PHOTO_GROUPS = [
+  { key: 'eksterior', label: 'Eksterior' },
+  { key: 'interior', label: 'Interior' },
+  { key: 'keamanan', label: 'Keamanan' },
+  { key: 'performa', label: 'Performa' },
+];
+
+function getSpecIcon(label) {
+  const s = String(label || '').toLowerCase();
+  if (s.includes('mesin') || s.includes('engine')) return 'speed';
+  if (s.includes('transmisi') || s.includes('gigi')) return 'tune';
+  if (s.includes('ground') || s.includes('tinggi') || s.includes('dimensi') || s.includes('jarak')) return 'height';
+  if (s.includes('kapasitas') || s.includes('kursi') || s.includes('penumpang')) return 'groups';
+  if (s.includes('tenaga') || s.includes('daya') || s.includes('torsi') || s.includes('baterai')) return 'bolt';
+  if (s.includes('audio') || s.includes('sound') || s.includes('hiburan')) return 'graphic_eq';
+  if (s.includes('penggerak') || s.includes('4x4') || s.includes('awd')) return 'all_inclusive';
+  if (s.includes('bbm') || s.includes('bahan bakar') || s.includes('tangki')) return 'local_gas_station';
+  return 'verified';
+}
+
+export default function CarDetailPage() {
+  const { id } = useParams();
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [notFound, setNotFound] = useState(false);
+  const [state, setState] = useState(null);
+
+  const [activeGroup, setActiveGroup] = useState('eksterior');
+  const [activePhotoIndex, setActivePhotoIndex] = useState(0);
+  const [colorOverrideUrl, setColorOverrideUrl] = useState('');
+  const [zoomOpen, setZoomOpen] = useState(false);
+
+  const [buyerName, setBuyerName] = useState('');
+  const [buyerIntent, setBuyerIntent] = useState('Test drive ke rumah');
+  const [introDone, setIntroDone] = useState(false);
+  const formOpenedRef = useRef(false);
+
+  useEffect(() => {
+    const t = setTimeout(() => setIntroDone(true), 1800);
+    return () => clearTimeout(t);
+  }, [id]);
+
+  const loadCar = useCallback(async () => {
+    if (!isSupabaseConfigured || !supabase) {
+      setError('Koneksi Supabase belum diatur.');
+      setLoading(false);
+      return;
+    }
+
+    setLoading(true);
+    setError('');
+    setNotFound(false);
+
+    try {
+      const [profileRes, sectionsRes, carRes] = await Promise.all([
+        supabase.from('profile').select('*').eq('id', 1).maybeSingle(),
+        supabase.from('sections').select('key, title, subtitle, body, visible').in('key', ['footer', 'promo', 'cars']),
+        supabase.from('cars').select('*').eq('id', id).eq('visible', true).maybeSingle(),
+      ]);
+
+      if (carRes.error) throw carRes.error;
+      if (!carRes.data) {
+        setNotFound(true);
+        setLoading(false);
+        return;
+      }
+
+      const [brandRes, variantsRes, colorsRes, photosRes] = await Promise.all([
+        supabase.from('brands').select('*').eq('id', carRes.data.brand_id).eq('archived', false).maybeSingle(),
+        supabase.from('variants').select('*').eq('car_id', id).order('sort', { ascending: true }),
+        supabase.from('colors').select('*').eq('car_id', id).order('sort', { ascending: true }),
+        supabase.from('car_photos').select('*').eq('car_id', id).order('sort', { ascending: true }),
+      ]);
+
+      if (!brandRes.data) {
+        setNotFound(true);
+        setLoading(false);
+        return;
+      }
+
+      const profile = profileRes.data || null;
+      applyProfileBranding(profile);
+
+      const photos = photosRes.data || [];
+      const firstGroupWithPhoto =
+        PHOTO_GROUPS.find((g) => photos.some((p) => p.section === g.key))?.key || 'eksterior';
+      setActiveGroup(firstGroupWithPhoto);
+      setActivePhotoIndex(0);
+      setColorOverrideUrl('');
+
+      const secRows = sectionsRes.data || [];
+      const footerSec = secRows.find((s) => s.key === 'footer');
+      const promoSec = secRows.find((s) => s.key === 'promo');
+      const carsSec = secRows.find((s) => s.key === 'cars');
+
+      setState({
+        profile,
+        footerBody: footerSec?.body || '',
+        promoSection: promoSec || null,
+        colorFallbackText: carsSec?.body || '',
+        car: carRes.data,
+        brand: brandRes.data,
+        variants: variantsRes.data || [],
+        colors: colorsRes.data || [],
+        photos,
+      });
+
+      trackEvent('car_view', carRes.data.id);
+    } catch (err) {
+      setError(err?.message || 'Gagal memuat detail mobil.');
+    } finally {
+      setLoading(false);
+    }
+  }, [id]);
+
+  useEffect(() => {
+    loadCar();
+  }, [loadCar]);
+
+  if (loading || !introDone) {
+    return (
+      <LoadingState
+        eyebrow="Detail Unit"
+        title="Menyiapkan informasi mobil"
+        message="Memuat galeri foto, pilihan warna, varian harga OTR, dan spesifikasi lengkap..."
+        icon="directions_car"
+      />
+    );
+  }
+  if (error) return <ErrorState message={error} onRetry={loadCar} />;
+  if (notFound || !state) {
+    return (
+      <div className="min-h-screen bg-bg text-on-bg p-page-margin flex items-center justify-center">
+        <div className="max-w-md w-full">
+          <EmptyState
+            icon="no_crash"
+            title="Mobil tidak ditemukan"
+            description="Unit mungkin sudah dihapus, disembunyikan, atau mereknya diarsipkan."
+            action={
+              <Link
+                to="/"
+                className="inline-flex items-center justify-center min-h-11 px-5 py-2 rounded bg-primary text-on-primary font-label text-label-lg"
+              >
+                Kembali ke daftar mobil
+              </Link>
+            }
+          />
+        </div>
+      </div>
+    );
+  }
+
+  const { profile, footerBody, promoSection, colorFallbackText, car, brand, variants, colors, photos } = state;
+  const promoLines = (promoSection?.body || '')
+    .split('\n')
+    .map((l) => l.trim())
+    .filter(Boolean)
+    .map((l, idx) => {
+      const parts = l.split('|').map((p) => p.trim());
+      const defaultIcons = ['payments', 'build_circle', 'local_shipping'];
+      return {
+        text: parts[0],
+        icon: parts[1] || defaultIcons[idx] || 'check_circle',
+      };
+    });
+  const promoPoints = promoLines.length
+    ? promoLines
+    : [
+        { text: 'Konsultasi DP ringan & pilihan tenor fleksibel', icon: 'payments' },
+        { text: 'Garansi resmi dealer & layanan purna jual', icon: 'build_circle' },
+        { text: 'Bisa jadwalkan test drive langsung ke rumah', icon: 'local_shipping' },
+      ];
+  const salesName = profile?.sales_name || 'Sales Resmi';
+  const salesInitial = salesName.trim().charAt(0).toUpperCase();
+
+  const groupPhotos = photos.filter((p) => p.section === activeGroup);
+  const currentPhoto = groupPhotos[activePhotoIndex] || groupPhotos[0] || photos.find((p) => p.is_cover) || photos[0] || null;
+  const displayUrl = colorOverrideUrl || currentPhoto?.url || '';
+
+  const minPrice = variants.length ? Math.min(...variants.map((v) => Number(v.price) || 0)) : null;
+
+  const carWaMsg = fillWaTemplate(profile?.wa_messages?.car, {
+    sales: salesName,
+    mobil: car.name,
+  });
+  const carWaUrl = buildWaUrl(profile?.whatsapp, carWaMsg);
+
+  const handleFormFocus = () => {
+    if (!formOpenedRef.current) {
+      formOpenedRef.current = true;
+      trackEvent('form_open', car.id);
+    }
+  };
+
+  const handleOfferSubmit = (e) => {
+    e.preventDefault();
+    trackEvent('form_submit', car.id);
+    const msg = `Halo ${salesName}, saya ${buyerName.trim()}. Saya ingin ${buyerIntent} untuk ${car.name}.`;
+    window.open(buildWaUrl(profile?.whatsapp, msg), '_blank', 'noopener,noreferrer');
+  };
+
+  return (
+    <div className="relative min-h-screen flex flex-col bg-bg text-on-bg font-body animate-page-enter overflow-x-hidden">
+      {/* Ornamen Background Otomotif (Abu-abu netral, halus & tidak kosong) */}
+      <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden text-on-bg/[0.045]" aria-hidden="true">
+        {/* Subtle technical grid */}
+        <svg className="absolute inset-0 w-full h-full" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <pattern id="autoGridPattern" width="48" height="48" patternUnits="userSpaceOnUse">
+              <path d="M 48 0 L 0 0 0 48" fill="none" stroke="currentColor" strokeWidth="0.75" />
+              <circle cx="0" cy="0" r="1.2" fill="currentColor" />
+            </pattern>
+          </defs>
+          <rect width="100%" height="100%" fill="url(#autoGridPattern)" />
+        </svg>
+
+        {/* Speedometer / Tachometer Dial (Top Right) */}
+        <svg viewBox="0 0 360 360" className="absolute -top-16 -right-16 w-[380px] h-[380px] sm:w-[480px] sm:h-[480px]">
+          <circle cx="180" cy="180" r="150" fill="none" stroke="currentColor" strokeWidth="2" strokeDasharray="8 10" />
+          <circle cx="180" cy="180" r="122" fill="none" stroke="currentColor" strokeWidth="1.2" />
+          <circle cx="180" cy="180" r="88" fill="none" stroke="currentColor" strokeWidth="1" strokeDasharray="3 8" />
+          <path d="M 74 260 A 132 132 0 1 1 286 260" fill="none" stroke="currentColor" strokeWidth="6" strokeLinecap="round" strokeDasharray="4 14" />
+          <line x1="180" y1="180" x2="262" y2="112" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" />
+          <circle cx="180" cy="180" r="14" fill="currentColor" />
+        </svg>
+
+        {/* Alloy Wheel / Rim Silhouette (Bottom Left) */}
+        <svg viewBox="0 0 320 320" className="absolute -bottom-20 -left-20 w-[340px] h-[340px] sm:w-[420px] sm:h-[420px]">
+          <circle cx="160" cy="160" r="136" fill="none" stroke="currentColor" strokeWidth="10" />
+          <circle cx="160" cy="160" r="110" fill="none" stroke="currentColor" strokeWidth="2" />
+          <circle cx="160" cy="160" r="28" fill="none" stroke="currentColor" strokeWidth="3" />
+          <path
+            d="M160 50 L160 132 M160 188 L160 270 M50 160 L132 160 M188 160 L270 160 M82 82 L140 140 M180 180 L238 238 M238 82 L180 140 M140 180 L82 238"
+            stroke="currentColor"
+            strokeWidth="4"
+            strokeLinecap="round"
+          />
+        </svg>
+
+        {/* Subtle Diagonal Racing Stripes (Mid Right) */}
+        <svg viewBox="0 0 240 240" className="hidden lg:block absolute top-1/2 -right-10 w-64 h-64 -translate-y-1/2">
+          <line x1="40" y1="220" x2="220" y2="40" stroke="currentColor" strokeWidth="14" />
+          <line x1="85" y1="220" x2="230" y2="75" stroke="currentColor" strokeWidth="6" />
+          <line x1="120" y1="220" x2="230" y2="110" stroke="currentColor" strokeWidth="3" />
+        </svg>
+      </div>
+      {/* Compact Header */}
+      <header className="sticky top-0 z-40 bg-bg/95 backdrop-blur-sm border-b border-outline">
+        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 h-13 flex items-center justify-between gap-4">
+          <Link to="/" className="flex items-center gap-2.5">
+            {profile?.logo_url ? (
+              <img src={profile.logo_url} alt={salesName} className="w-8 h-8 rounded-lg object-cover" />
+            ) : (
+              <span className="w-8 h-8 rounded-lg bg-primary text-on-primary flex items-center justify-center font-display text-[15px] font-bold">
+                {salesInitial}
+              </span>
+            )}
+            <div className="flex flex-col leading-tight">
+              <span className="font-title text-[13.5px] font-semibold text-on-bg">{salesName}</span>
+              {profile?.bio && <span className="font-caption text-[11.5px] text-muted">{profile.bio}</span>}
+            </div>
+          </Link>
+
+          <div className="flex items-center gap-2.5">
+            <ThemeToggle className="inline-flex items-center justify-center w-9 h-9 rounded-full bg-surface text-on-surface border border-outline hover:border-primary transition-colors" />
+            {profile?.whatsapp && (
+              <a
+                href={carWaUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => trackEvent('wa_click', car.id)}
+                className="inline-flex items-center justify-center gap-1.5 h-9 px-3.5 rounded-lg bg-whatsapp text-on-whatsapp font-label text-[13px] font-semibold hover:opacity-90 transition-colors"
+              >
+                <WhatsAppIcon className="w-4 h-4" />
+                <span>WhatsApp</span>
+              </a>
+            )}
+          </div>
+        </div>
+      </header>
+
+      <main className="relative z-10 flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col gap-7 stg">
+        {/* Back Bar */}
+        <div className="flex items-center justify-between gap-gutter-md">
+          <Link
+            to="/#daftar-mobil"
+            className="inline-flex items-center gap-gutter-xs h-10 px-3.5 rounded-full bg-bg border border-outline text-on-bg font-label text-[13px] shadow-xs hover:border-primary transition-colors"
+          >
+            <span className="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span>
+            <span>Kembali ke daftar mobil</span>
+          </Link>
+          {(brand?.name || car.category) && (
+            <span className="hidden sm:inline-flex items-center px-3 py-1 rounded-full bg-surface border border-outline text-[12px] font-medium text-on-surface">
+              {[brand?.name, car.category].filter(Boolean).join(' · ')}
+            </span>
+          )}
+        </div>
+
+        {/* 1. Foto Utama, Nama, Harga & Warna */}
+        <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch bg-bg/95 backdrop-blur-sm border border-outline rounded-2xl p-4 sm:p-5 shadow-sm">
+          <div className="lg:col-span-7 flex flex-col gap-3">
+            <div className="hero-card relative rounded-xl overflow-hidden bg-surface border border-outline">
+              {displayUrl ? (
+                <button
+                  type="button"
+                  onClick={() => setZoomOpen(true)}
+                  className="w-full block relative group cursor-zoom-in"
+                  aria-label="Perbesar foto"
+                >
+                  <img src={displayUrl} alt={currentPhoto?.title || car.name} className="w-full aspect-[16/10] object-cover" />
+                  <span className="absolute bottom-3 right-3 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-bg/90 border border-outline font-caption text-[12px] text-on-bg">
+                    <span className="material-symbols-outlined text-[16px]" aria-hidden="true">zoom_in</span>
+                    <span>Perbesar</span>
+                  </span>
+                </button>
+              ) : (
+                <div className="w-full aspect-[16/10] flex items-center justify-center text-muted">
+                  <span className="material-symbols-outlined text-display-lg" aria-hidden="true">directions_car</span>
+                </div>
+              )}
+
+              {(currentPhoto?.title || currentPhoto?.caption) && (
+                <div className="px-4 py-3 bg-bg border-t border-outline">
+                  {currentPhoto.title && <div className="font-title text-[14px] font-semibold text-on-bg">{currentPhoto.title}</div>}
+                  {currentPhoto.caption && <p className="font-caption text-[12.5px] text-muted">{currentPhoto.caption}</p>}
+                  {currentPhoto.variant_note && (
+                    <p className="font-caption text-[12px] text-primary-dark pt-0.5">{currentPhoto.variant_note}</p>
+                  )}
+                </div>
+              )}
+            </div>
+
+            {/* Thumbnail strip jika ada >1 foto di kelompok */}
+            {groupPhotos.length > 1 && (
+              <div className="flex gap-2 overflow-x-auto pb-1">
+                {groupPhotos.map((p, idx) => (
+                  <button
+                    key={p.id}
+                    type="button"
+                    onClick={() => {
+                      setColorOverrideUrl('');
+                      setActivePhotoIndex(idx);
+                    }}
+                    className={`w-20 aspect-[16/10] rounded-lg overflow-hidden border-2 shrink-0 ${
+                      idx === activePhotoIndex && !colorOverrideUrl ? 'border-primary' : 'border-outline'
+                    }`}
+                  >
+                    <img src={p.url} alt={p.title || ''} className="w-full h-full object-cover" />
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {/* Photo Group Tabs (1:1 4-tab bar) */}
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-1 p-1 rounded-xl bg-surface border border-outline">
+              {PHOTO_GROUPS.map((g) => {
+                const count = photos.filter((p) => p.section === g.key).length;
+                const isActive = activeGroup === g.key;
+                return (
+                  <button
+                    key={g.key}
+                    type="button"
+                    disabled={count === 0}
+                    onClick={() => {
+                      setColorOverrideUrl('');
+                      setActiveGroup(g.key);
+                      setActivePhotoIndex(0);
+                    }}
+                    className={`h-10 px-3 rounded-lg font-label text-[13px] transition-colors ${
+                      isActive
+                        ? 'bg-primary text-on-primary'
+                        : count === 0
+                        ? 'text-muted/50 cursor-not-allowed'
+                        : 'text-on-surface hover:bg-bg'
+                    }`}
+                  >
+                    {g.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="lg:col-span-5 flex flex-col gap-3">
+            <div className="flex flex-wrap items-center gap-2">
+              {car.status === 'ready' ? (
+                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-whatsapp text-on-whatsapp font-label text-[12px] font-semibold">
+                  Unit Ready
+                </span>
+              ) : (
+                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-promo-bg text-on-promo font-label text-[12px] font-semibold capitalize">
+                  {car.status}
+                </span>
+              )}
+              <span className="font-caption text-[13px] text-muted">
+                {[brand.name, car.category].filter(Boolean).join(' · ')}
+              </span>
+            </div>
+
+            <h1 className="font-display text-[26px] md:text-[30px] font-bold text-on-bg leading-tight">{car.name}</h1>
+
+            <div className="flex flex-col gap-0.5">
+              <span className="font-caption text-[12.5px] text-muted">
+                Harga mulai {variants[0]?.price_region || ''}
+              </span>
+              <div className="font-price text-[22px] font-bold text-primary tabular-nums">
+                {minPrice != null ? formatRupiah(minPrice) : 'Hubungi sales'}
+              </div>
+            </div>
+
+            {car.description && <p className="font-body text-[14px] text-muted leading-relaxed">{car.description}</p>}
+
+            {colors.length > 0 ? (
+              <div className="flex flex-col gap-1.5 pt-1">
+                <span className="font-label text-[13px] font-semibold text-on-bg">Pilihan warna tersedia</span>
+                <div className="grid grid-cols-2 gap-1.5">
+                  {colors.map((c) => (
+                    <button
+                      key={c.id}
+                      type="button"
+                      onClick={() => {
+                        if (c.photo_url) setColorOverrideUrl(c.photo_url);
+                      }}
+                      className={`h-10 px-3 rounded-lg border flex items-center gap-2 text-left transition-colors ${
+                        colorOverrideUrl && colorOverrideUrl === c.photo_url
+                          ? 'border-primary bg-promo-bg'
+                          : 'border-outline bg-surface hover:border-primary'
+                      }`}
+                    >
+                      <span
+                        className="w-3.5 h-3.5 rounded-full border border-outline shrink-0"
+                        style={{ backgroundColor: c.hex || '#ccc' }}
+                      />
+                      <span className="font-label text-[12.5px] text-on-surface truncate">{c.name}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ) : (
+              <div className="rounded-lg border border-outline bg-surface/60 px-3.5 py-2.5 flex items-start gap-2.5">
+                <span className="material-symbols-outlined text-[18px] text-primary shrink-0 mt-0.5" aria-hidden="true">
+                  palette
+                </span>
+                <div className="flex flex-col gap-1">
+                  <span className="font-label text-[12.5px] font-semibold text-on-bg">Pilihan warna</span>
+                  <p className="font-body text-[12.5px] text-muted leading-relaxed">
+                    {colorFallbackText ||
+                      'Pilihan warna resmi tersedia lengkap. Hubungi kami via WhatsApp untuk cek stok warna dan foto unit terbaru.'}
+                  </p>
+                </div>
+              </div>
+            )}
+
+            <div className="flex flex-col gap-2 pt-1">
+              {car.brochure_url ? (
+                <a
+                  href={car.brochure_url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="w-full inline-flex items-center justify-center gap-2 h-10 px-4 rounded-lg bg-bg border border-outline text-on-bg font-label text-[13px] hover:border-primary transition-colors"
+                >
+                  <span className="material-symbols-outlined text-[18px]" aria-hidden="true">picture_as_pdf</span>
+                  <span>Lihat &amp; unduh brosur resmi (PDF)</span>
+                </a>
+              ) : (
+                profile?.whatsapp && (
+                  <a
+                    href={buildWaUrl(
+                      profile.whatsapp,
+                      fillWaTemplate(profile?.wa_messages?.brochure, { sales: salesName, mobil: car.name })
+                    )}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={() => trackEvent('wa_click', car.id)}
+                    className="w-full inline-flex items-center justify-center gap-2 h-10 px-4 rounded-lg bg-bg border border-outline text-on-bg font-label text-[13px] hover:border-primary transition-colors"
+                  >
+                    <span className="material-symbols-outlined text-[18px]" aria-hidden="true">picture_as_pdf</span>
+                    <span>Minta brosur resmi (PDF)</span>
+                  </a>
+                )
+              )}
+              {profile?.whatsapp && (
+                <a
+                  href={buildWaUrl(
+                    profile.whatsapp,
+                    fillWaTemplate(profile?.wa_messages?.credit, { sales: salesName, mobil: car.name })
+                  )}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => trackEvent('wa_click', car.id)}
+                  className="w-full inline-flex items-center justify-center gap-2 h-10 px-4 rounded-lg bg-surface border border-outline text-on-surface font-label text-[13px] hover:border-primary transition-colors"
+                >
+                  <WhatsAppIcon className="w-4 h-4" />
+                  <span>Tanya cicilan</span>
+                </a>
+              )}
+            </div>
+
+            {/* Highlight Promo & Keuntungan Pembelian */}
+            {promoSection?.visible !== false && (
+              <div className="mt-auto bg-surface border border-outline rounded-xl p-3.5 flex flex-col gap-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-title text-[13px] font-semibold text-on-surface">
+                    {promoSection?.title || 'Keuntungan pembelian bulan ini'}
+                  </span>
+                  {(promoSection?.subtitle ?? 'Promo') && (
+                    <span className="font-caption text-[11px] text-on-promo bg-promo-bg px-2 py-0.5 rounded-full font-semibold">
+                      {promoSection?.subtitle ?? 'Promo'}
+                    </span>
+                  )}
+                </div>
+                <ul className="flex flex-col gap-1.5 text-[12.5px] text-on-surface">
+                  {promoPoints.map((pt, idx) => {
+                    const iconColor = idx === 2 ? 'text-whatsapp' : 'text-primary';
+                    return (
+                      <li key={idx} className="flex items-center gap-2">
+                        <span className={`material-symbols-outlined ${iconColor} text-[16px] shrink-0`} aria-hidden="true">
+                          {pt.icon}
+                        </span>
+                        <span>{pt.text}</span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            )}
+          </div>
+        </section>
+
+        {/* 2. Varian dan Harga OTR */}
+        {variants.length > 0 && (
+          <section className="flex flex-col gap-3">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-1 border-b border-outline pb-2">
+              <h2 className="font-headline text-[20px] font-bold text-on-bg">Varian dan harga OTR</h2>
+              <p className="font-caption text-[12px] text-muted">
+                Harga dapat berubah sewaktu-waktu tanpa pemberitahuan sebelumnya.
+              </p>
+            </div>
+            <div className="bg-bg border border-outline rounded-xl divide-y divide-outline overflow-hidden">
+              {variants.map((v) => {
+                const vWaMsg = fillWaTemplate(profile?.wa_messages?.variant, {
+                  sales: salesName,
+                  mobil: car.name,
+                  varian: v.name,
+                });
+                return (
+                  <article
+                    key={v.id}
+                    className="px-4 py-3 flex flex-col md:flex-row md:items-center justify-between gap-3 hover:bg-surface transition-colors"
+                  >
+                    <div>
+                      <h3 className="font-title text-[14.5px] font-semibold text-on-bg">{v.name}</h3>
+                      <p className="font-caption text-[12px] text-muted">
+                        {[v.price_region, v.price_updated_at ? `Diperbarui ${v.price_updated_at}` : null]
+                          .filter(Boolean)
+                          .join(' · ')}
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-3">
+                      <span className="font-price text-[16px] font-bold text-primary tabular-nums">{formatRupiah(v.price)}</span>
+                      {profile?.whatsapp && (
+                        <a
+                          href={buildWaUrl(profile.whatsapp, vWaMsg)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          onClick={() => trackEvent('wa_click', car.id)}
+                          className="inline-flex items-center justify-center h-9 px-3.5 rounded-lg bg-bg border border-outline text-on-bg font-label text-[12.5px] font-semibold hover:border-primary transition-colors"
+                        >
+                          Minta penawaran
+                        </a>
+                      )}
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          </section>
+        )}
+
+        {/* 3. Spesifikasi Ringkas & Form Test Drive */}
+        <section className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+          {Array.isArray(car.specs) && car.specs.length > 0 && (
+            <div className="lg:col-span-7 bg-bg border border-outline rounded-xl overflow-hidden flex flex-col">
+              <div className="px-5 py-3.5 border-b border-outline flex items-center justify-between gap-2">
+                <h2 className="font-headline text-[18px] font-bold text-on-bg">Spesifikasi ringkas</h2>
+                <span className="font-caption text-[12px] text-muted">{car.brand?.name || brand?.name}</span>
+              </div>
+              <dl className="divide-y divide-outline">
+                {car.specs.map((sp, i) => (
+                  <div
+                    key={i}
+                    className="px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-1 sm:gap-4 hover:bg-surface/40 transition-colors"
+                  >
+                    <dt className="flex items-center gap-2.5 text-[13px] text-muted font-medium">
+                      <span className="material-symbols-outlined text-[18px] text-muted shrink-0" aria-hidden="true">
+                        {sp.icon || getSpecIcon(sp.label)}
+                      </span>
+                      <span>{sp.label}</span>
+                    </dt>
+                    <dd className="font-title text-[14px] font-semibold text-on-bg sm:text-right pl-6 sm:pl-0">
+                      {sp.value}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+          )}
+
+          <div
+            id="form-test-drive"
+            className={`${Array.isArray(car.specs) && car.specs.length > 0 ? 'lg:col-span-5' : 'lg:col-span-12'} bg-bg border border-outline rounded-xl p-5 flex flex-col gap-3`}
+          >
+            <h2 className="font-headline text-[18px] font-bold text-on-bg">Jadwalkan test drive atau minta penawaran</h2>
+            <form onSubmit={handleOfferSubmit} onFocus={handleFormFocus} className="flex flex-col gap-3">
+              <label className="flex flex-col gap-1">
+                <span className="font-label text-[12.5px] font-semibold text-on-bg">Nama Anda</span>
+                <input
+                  type="text"
+                  required
+                  value={buyerName}
+                  onChange={(e) => setBuyerName(e.target.value)}
+                  placeholder="Contoh: Budi Santoso"
+                  className="h-10 px-3 rounded-lg border border-outline bg-bg text-on-bg font-body text-[13.5px] focus:border-primary focus:ring-1 focus:ring-primary"
+                />
+              </label>
+
+              <label className="flex flex-col gap-1">
+                <span className="font-label text-[12.5px] font-semibold text-on-bg">Kebutuhan</span>
+                <select
+                  value={buyerIntent}
+                  onChange={(e) => setBuyerIntent(e.target.value)}
+                  className="h-10 px-3 rounded-lg border border-outline bg-bg text-on-bg font-body text-[13.5px] focus:border-primary focus:ring-1 focus:ring-primary"
+                >
+                  <option value="Test drive ke rumah">Test drive ke rumah</option>
+                  <option value="Minta hitungan penawaran">Minta penawaran resmi</option>
+                  <option value="Tanya ketersediaan unit & warna">Tanya stok &amp; warna</option>
+                </select>
+              </label>
+
+              <button
+                type="submit"
+                className="w-full h-10 px-4 rounded-lg bg-whatsapp text-on-whatsapp font-label text-[13.5px] font-semibold hover:opacity-90 transition-colors inline-flex items-center justify-center gap-1.5"
+              >
+                <WhatsAppIcon className="w-4 h-4" />
+                <span>Lanjutkan ke WhatsApp</span>
+              </button>
+            </form>
+          </div>
+        </section>
+      </main>
+
+      <footer className="bg-text text-on-text py-5 mt-auto border-t border-white/10">
+        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 flex flex-col gap-0.5">
+          <span className="font-title text-[15px] font-semibold text-on-text">
+            {[salesName, profile?.bio, profile?.dealer_name].filter(Boolean).join(' · ')}
+          </span>
+          <p className="font-caption text-[12px] text-on-text/75">
+            {footerBody || 'Situs promosi pribadi sales resmi dealer.'}
+          </p>
+        </div>
+      </footer>
+
+      {/* Lightbox Zoom Foto */}
+      {zoomOpen && displayUrl && (
+        <div
+          className="fixed inset-0 z-50 bg-text/90 p-gutter-md flex items-center justify-center"
+          role="dialog"
+          aria-modal="true"
+          onClick={() => setZoomOpen(false)}
+        >
+          <button
+            type="button"
+            onClick={() => setZoomOpen(false)}
+            aria-label="Tutup foto"
+            className="fixed top-4 right-4 w-11 h-11 rounded-full bg-bg text-on-bg flex items-center justify-center"
+          >
+            <span className="material-symbols-outlined" aria-hidden="true">close</span>
+          </button>
+          <img
+            src={displayUrl}
+            alt={currentPhoto?.title || car.name}
+            className="max-w-full max-h-[85vh] rounded-md object-contain"
+            onClick={(e) => e.stopPropagation()}
+          />
+        </div>
+      )}
+    </div>
+  );
+}
