@@ -9,11 +9,50 @@ import { WhatsAppIcon, ThemeToggle } from '../components/Icons';
 import { LoadingState, ErrorState, EmptyState } from '../components/StatusStates';
 
 const PHOTO_GROUPS = [
-  { key: 'eksterior', label: 'Eksterior', icon: 'directions_car' },
-  { key: 'interior', label: 'Interior', icon: 'airline_seat_recline_normal' },
-  { key: 'keamanan', label: 'Keamanan', icon: 'shield' },
-  { key: 'performa', label: 'Performa', icon: 'speed' },
+  { key: 'eksterior', label: 'Eksterior' },
+  { key: 'interior', label: 'Interior' },
+  { key: 'keamanan', label: 'Keamanan' },
+  { key: 'performa', label: 'Performa' },
 ];
+
+function PhotoGroupIcon({ groupKey, className = 'w-4 h-4 shrink-0' }) {
+  switch (groupKey) {
+    case 'eksterior':
+      return (
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden="true">
+          <path d="M5 17h14v-5l-2.2-5.2A2 2 0 0 0 15 5.5H9a2 2 0 0 0-1.8 1.3L5 12v5z" />
+          <circle cx="7.5" cy="17" r="1.5" />
+          <circle cx="16.5" cy="17" r="1.5" />
+          <path d="M5 12h14" />
+        </svg>
+      );
+    case 'interior':
+      return (
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden="true">
+          <circle cx="12" cy="12" r="8.5" />
+          <circle cx="12" cy="12" r="2" />
+          <path d="M12 10V3.5M10.2 13l-5.5 3.2M13.8 13l5.5 3.2" />
+        </svg>
+      );
+    case 'keamanan':
+      return (
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden="true">
+          <path d="M12 3l7 3v5c0 4.5-3 8.4-7 10-4-1.6-7-5.5-7-10V6l7-3z" />
+          <path d="M9.5 12l1.8 1.8 3.5-3.6" />
+        </svg>
+      );
+    case 'performa':
+      return (
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden="true">
+          <path d="M12 14l4-4" />
+          <path d="M4.6 17a8.5 8.5 0 1 1 14.8 0" />
+          <circle cx="12" cy="14" r="1.3" />
+        </svg>
+      );
+    default:
+      return null;
+  }
+}
 
 function getSpecIcon(label) {
   const s = String(label || '').toLowerCase();
@@ -28,37 +67,17 @@ function getSpecIcon(label) {
   return 'verified';
 }
 
-function splitVariantTitle(variantName, carName) {
-  const raw = String(variantName || '').trim();
-  const car = String(carName || '').trim();
-  if (!raw) return { modelLabel: car, trimName: '-' };
-
-  const normalize = (s) => s.toLowerCase().replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
-  const rawNorm = normalize(raw);
-  const carWords = normalize(car).split(' ').filter(Boolean);
-
-  // Coba hapus awalan nama mobil (mis. "ALL NEW PAJERO SPORT" atau "PAJERO SPORT") dari nama varian
-  let trim = raw;
-  for (let start = 0; start < carWords.length; start++) {
-    const sub = carWords.slice(start).join(' ');
-    if (sub.length >= 3 && rawNorm.startsWith(sub + ' ')) {
-      const tokenCount = sub.split(' ').length;
-      const rawTokens = raw.split(/\s+/);
-      if (rawTokens.length > tokenCount) {
-        trim = rawTokens.slice(tokenCount).join(' ');
-        break;
-      }
-    }
-  }
-
+function parseVariantInfo(variantName) {
+  const [rawTitle, ...rest] = String(variantName || '').split('|');
+  const title = (rawTitle || '').trim();
+  const detail = rest.join('|').trim();
   const tags = [];
-  if (/\b4x4\b/i.test(trim)) tags.push('4X4');
-  else if (/\b4x2\b/i.test(trim)) tags.push('4X2');
-  if (/\b(at|cvt|a\/t)\b/i.test(trim)) tags.push('AT');
-  else if (/\b(mt|m\/t)\b/i.test(trim)) tags.push('MT');
-  if (/\bwhite\b/i.test(trim)) tags.push('White');
-
-  return { modelLabel: car, trimName: trim, tags };
+  if (/\b4x4\b/i.test(title)) tags.push('4X4');
+  else if (/\b4x2\b/i.test(title)) tags.push('4X2');
+  if (/\bcvt\b/i.test(title)) tags.push('CVT');
+  else if (/\b(at|a\/t)\b/i.test(title)) tags.push('AT');
+  else if (/\b(mt|m\/t)\b/i.test(title)) tags.push('MT');
+  return { title, detail, tags };
 }
 
 export default function CarDetailPage() {
@@ -76,7 +95,6 @@ export default function CarDetailPage() {
   const [buyerName, setBuyerName] = useState('');
   const [buyerIntent, setBuyerIntent] = useState('Test drive ke rumah');
   const [variantFilter, setVariantFilter] = useState('all');
-  const [showAllVariants, setShowAllVariants] = useState(false);
   const [introDone, setIntroDone] = useState(false);
   const formOpenedRef = useRef(false);
 
@@ -402,9 +420,9 @@ export default function CarDetailPage() {
             {(() => {
               const activeIdx = Math.max(0, PHOTO_GROUPS.findIndex((g) => g.key === activeGroup));
               return (
-                <div className="mt-auto relative grid grid-cols-2 sm:grid-cols-4 p-1 rounded-xl bg-surface border border-outline">
+                <div className="mt-auto relative grid grid-cols-2 sm:grid-cols-4 p-1 rounded-[10px] bg-surface border border-outline">
                   <div
-                    className="hidden sm:block absolute top-1 bottom-1 left-1 rounded-lg bg-primary shadow-xs transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] pointer-events-none"
+                    className="hidden sm:block absolute top-1 bottom-1 left-1 rounded-[8px] bg-primary shadow-xs transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] pointer-events-none"
                     style={{
                       width: 'calc((100% - 8px) / 4)',
                       transform: `translateX(${activeIdx * 100}%)`,
@@ -424,7 +442,7 @@ export default function CarDetailPage() {
                           setActiveGroup(g.key);
                           setActivePhotoIndex(0);
                         }}
-                        className={`relative z-10 h-10 px-2 rounded-lg font-label text-[12.5px] font-semibold flex items-center justify-center gap-1.5 transition-colors duration-200 ${
+                        className={`relative z-10 h-9 px-2.5 rounded-[8px] font-label text-[12.5px] font-semibold flex items-center justify-center gap-1.5 transition-colors duration-200 ${
                           isActive
                             ? 'bg-primary sm:bg-transparent text-on-primary shadow-xs sm:shadow-none'
                             : count === 0
@@ -432,15 +450,11 @@ export default function CarDetailPage() {
                             : 'text-on-surface hover:text-primary'
                         }`}
                       >
-                        <span className="inline-flex items-center justify-center w-5 h-5 shrink-0" aria-hidden="true">
-                          <span className="material-symbols-outlined text-[18px] leading-none">
-                            {g.icon}
-                          </span>
-                        </span>
+                        <PhotoGroupIcon groupKey={g.key} className="w-4 h-4 shrink-0" />
                         <span className="leading-none">{g.label}</span>
                         {count > 0 && (
                           <span
-                            className={`inline-flex items-center justify-center min-w-[22px] h-[18px] px-1.5 rounded-full text-[11px] font-semibold leading-none tabular-nums shrink-0 ${
+                            className={`inline-flex items-center justify-center min-w-[22px] h-[18px] px-1.5 rounded-[6px] text-[11px] font-semibold leading-none tabular-nums shrink-0 ${
                               isActive ? 'bg-white/20 text-on-primary' : 'bg-bg border border-outline text-muted'
                             }`}
                           >
@@ -607,18 +621,17 @@ export default function CarDetailPage() {
 
         {/* 2. Varian dan Harga OTR */}
         {variants.length > 0 && (() => {
-          const quickTags = ['4X4', '4X2', 'AT', 'MT'].filter((tag) =>
+          const quickTags = ['4X4', '4X2', 'CVT', 'AT', 'MT'].filter((tag) =>
             variants.some((v) => new RegExp(`\\b${tag}\\b`, 'i').test(v.name || ''))
           );
           const filteredVariants =
             variantFilter === 'all'
               ? variants
               : variants.filter((v) => new RegExp(`\\b${variantFilter}\\b`, 'i').test(v.name || ''));
-          const visibleVariants = showAllVariants ? filteredVariants : filteredVariants.slice(0, 6);
 
           return (
-            <section className="flex flex-col gap-3">
-              <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 border-b border-outline pb-2.5">
+            <section className="flex flex-col gap-2.5">
+              <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 border-b border-outline pb-2">
                 <div className="flex items-center gap-2.5">
                   <h2 className="font-headline text-[20px] font-bold text-on-bg">Varian dan harga OTR</h2>
                   <span className="px-2 py-0.5 rounded-full bg-surface border border-outline font-caption text-[11.5px] font-semibold text-muted tabular-nums">
@@ -661,42 +674,49 @@ export default function CarDetailPage() {
               )}
 
               <div className="bg-bg border border-outline rounded-xl divide-y divide-outline overflow-hidden">
-                {visibleVariants.map((v) => {
-                  const { modelLabel, trimName, tags } = splitVariantTitle(v.name, car.name);
+                {filteredVariants.map((v) => {
+                  const { title, detail, tags } = parseVariantInfo(v.name);
                   const vWaMsg = fillWaTemplate(profile?.wa_messages?.variant, {
                     sales: salesName,
                     mobil: car.name,
-                    varian: v.name,
+                    varian: title,
                   });
                   return (
                     <article
                       key={v.id}
-                      className="px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 hover:bg-surface/60 transition-colors"
+                      className="px-3.5 py-2 grid grid-cols-1 md:grid-cols-12 md:items-center gap-1.5 md:gap-3 hover:bg-surface/60 transition-colors"
                     >
-                      <div className="min-w-0 flex-1">
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          <span className="px-1.5 py-0.5 rounded bg-promo-bg text-on-promo font-label text-[10.5px] font-semibold uppercase tracking-wide shrink-0">
-                            {modelLabel}
-                          </span>
-                          <h3 className="font-title text-[14px] font-bold text-primary leading-snug">{trimName}</h3>
-                          {tags.map((t) => (
-                            <span
-                              key={t}
-                              className="px-1.5 py-0.5 rounded bg-surface border border-outline font-label text-[10px] font-semibold text-muted"
-                            >
-                              {t}
-                            </span>
-                          ))}
-                        </div>
-                        <p className="font-caption text-[11.5px] text-muted mt-0.5">
-                          {[v.price_region, v.price_updated_at ? `Diperbarui ${v.price_updated_at}` : null]
-                            .filter(Boolean)
-                            .join(' · ')}
-                        </p>
+                      <div className="md:col-span-4 min-w-0">
+                        <h3 className="font-title text-[13.5px] font-bold text-primary leading-snug truncate">
+                          {title}
+                        </h3>
                       </div>
 
-                      <div className="flex items-center justify-between sm:justify-end gap-3 shrink-0">
-                        <span className="font-price text-[15.5px] font-bold text-on-bg tabular-nums">
+                      <div className="md:col-span-2 min-w-0">
+                        {detail ? (
+                          <span className="font-body text-[12px] font-medium text-on-surface truncate block">
+                            {detail}
+                          </span>
+                        ) : null}
+                      </div>
+
+                      <div className="md:col-span-1 flex items-center gap-1 flex-wrap">
+                        {tags.map((t) => (
+                          <span
+                            key={t}
+                            className="px-1.5 py-0.5 rounded bg-surface border border-outline font-label text-[10px] font-semibold text-muted"
+                          >
+                            {t}
+                          </span>
+                        ))}
+                      </div>
+
+                      <div className="md:col-span-2 font-caption text-[11.5px] text-muted truncate">
+                        {[v.price_region, v.price_updated_at].filter(Boolean).join(' · ')}
+                      </div>
+
+                      <div className="md:col-span-3 flex items-center justify-between md:justify-end gap-2.5 shrink-0">
+                        <span className="font-price text-[14.5px] font-bold text-on-bg tabular-nums">
                           {formatRupiah(v.price)}
                         </span>
                         {profile?.whatsapp && (
@@ -705,7 +725,7 @@ export default function CarDetailPage() {
                             target="_blank"
                             rel="noopener noreferrer"
                             onClick={() => trackEvent('wa_click', car.id)}
-                            className="inline-flex items-center justify-center h-8 px-3 rounded-lg bg-surface border border-outline text-on-bg font-label text-[12px] font-semibold hover:border-primary hover:text-primary transition-colors"
+                            className="inline-flex items-center justify-center h-7 px-2.5 rounded-[6px] bg-surface border border-outline text-on-bg font-label text-[11.5px] font-semibold hover:border-primary hover:text-primary transition-colors whitespace-nowrap"
                           >
                             Minta penawaran
                           </a>
@@ -715,25 +735,6 @@ export default function CarDetailPage() {
                   );
                 })}
               </div>
-
-              {filteredVariants.length > 6 && (
-                <div className="flex justify-center pt-1">
-                  <button
-                    type="button"
-                    onClick={() => setShowAllVariants((s) => !s)}
-                    className="inline-flex items-center gap-1.5 h-9 px-4 rounded-full bg-bg border border-outline text-on-bg font-label text-[12.5px] font-semibold hover:border-primary hover:text-primary transition-colors"
-                  >
-                    <span>
-                      {showAllVariants
-                        ? 'Ringkas daftar varian'
-                        : `Lihat semua ${filteredVariants.length} varian`}
-                    </span>
-                    <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
-                      {showAllVariants ? 'expand_less' : 'expand_more'}
-                    </span>
-                  </button>
-                </div>
-              )}
             </section>
           );
         })()}

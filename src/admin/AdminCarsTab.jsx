@@ -365,9 +365,9 @@ function CarEditor({ car, brands, variants, colors, photos, onSaved, notify }) {
   const [saving, setSaving] = useState(false);
   const [uploadingBrochure, setUploadingBrochure] = useState(false);
 
-  const [varForm, setVarForm] = useState({ name: '', price: '', price_region: 'OTR Jawa Timur' });
+  const [varForm, setVarForm] = useState({ name: '', note: '', price: '', price_region: 'OTR Jawa Timur' });
   const [editVarId, setEditVarId] = useState('');
-  const [editVarForm, setEditVarForm] = useState({ name: '', price: '', price_region: '' });
+  const [editVarForm, setEditVarForm] = useState({ name: '', note: '', price: '', price_region: '' });
   const [colorForm, setColorForm] = useState({ name: '', hex: '#1C1F22', photoFile: null });
   const [addingColor, setAddingColor] = useState(false);
   const [photoForm, setPhotoForm] = useState({
@@ -439,16 +439,19 @@ function CarEditor({ car, brands, variants, colors, photos, onSaved, notify }) {
   const handleAddVariant = async (e) => {
     e.preventDefault();
     if (!varForm.name.trim() || !varForm.price) return;
+    const fullName = varForm.note.trim()
+      ? `${varForm.name.trim()} | ${varForm.note.trim()}`
+      : varForm.name.trim();
     try {
       const { error } = await supabase.from('variants').insert({
         car_id: car.id,
-        name: varForm.name.trim(),
+        name: fullName,
         price: Number(varForm.price),
         price_region: varForm.price_region.trim() || null,
         sort: variants.length,
       });
       if (error) throw error;
-      setVarForm({ name: '', price: '', price_region: varForm.price_region });
+      setVarForm({ name: '', note: '', price: '', price_region: varForm.price_region });
       notify('Varian ditambahkan.', 'success');
       onSaved();
     } catch (err) {
@@ -458,10 +461,13 @@ function CarEditor({ car, brands, variants, colors, photos, onSaved, notify }) {
 
   const handleSaveVariant = async (v) => {
     if (!editVarForm.name.trim() || !editVarForm.price) return;
+    const fullName = editVarForm.note.trim()
+      ? `${editVarForm.name.trim()} | ${editVarForm.note.trim()}`
+      : editVarForm.name.trim();
     const { error } = await supabase
       .from('variants')
       .update({
-        name: editVarForm.name.trim(),
+        name: fullName,
         price: Number(editVarForm.price),
         price_region: editVarForm.price_region.trim() || null,
       })
@@ -730,12 +736,19 @@ function CarEditor({ car, brands, variants, colors, photos, onSaved, notify }) {
               <div key={v.id} className="py-2.5 flex flex-col gap-2">
                 {editVarId === v.id ? (
                   <div className="p-2.5 rounded-xl bg-surface/70 border border-outline flex flex-col gap-2">
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                       <input
                         type="text"
                         value={editVarForm.name}
                         onChange={(e) => setEditVarForm({ ...editVarForm, name: e.target.value })}
                         placeholder="Nama varian"
+                        className={inputCls}
+                      />
+                      <input
+                        type="text"
+                        value={editVarForm.note}
+                        onChange={(e) => setEditVarForm({ ...editVarForm, note: e.target.value })}
+                        placeholder="Transmisi / ket. (opsional)"
                         className={inputCls}
                       />
                       <input
@@ -785,9 +798,11 @@ function CarEditor({ car, brands, variants, colors, photos, onSaved, notify }) {
                       <button
                         type="button"
                         onClick={() => {
+                          const [rawName, ...restNote] = String(v.name || '').split('|');
                           setEditVarId(v.id);
                           setEditVarForm({
-                            name: v.name || '',
+                            name: (rawName || '').trim(),
+                            note: restNote.join('|').trim(),
                             price: String(v.price ?? ''),
                             price_region: v.price_region || '',
                           });
@@ -806,13 +821,20 @@ function CarEditor({ car, brands, variants, colors, photos, onSaved, notify }) {
             ))}
           </div>
           <form onSubmit={handleAddVariant} className="pt-2.5 border-t border-outline mt-auto flex flex-col gap-2">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
               <input
                 type="text"
                 required
                 placeholder="Nama varian"
                 value={varForm.name}
                 onChange={(e) => setVarForm({ ...varForm, name: e.target.value })}
+                className={inputCls}
+              />
+              <input
+                type="text"
+                placeholder="Transmisi / ket. (opsional, mis. Matic)"
+                value={varForm.note}
+                onChange={(e) => setVarForm({ ...varForm, note: e.target.value })}
                 className={inputCls}
               />
               <input

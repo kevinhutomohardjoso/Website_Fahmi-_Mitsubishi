@@ -165,15 +165,55 @@ export default function LandingPage() {
   const filteredCars = useMemo(() => {
     const q = search.trim().toLowerCase();
     return cars.filter((c) => {
-      const matchSearch =
-        !q ||
-        c.name.toLowerCase().includes(q) ||
-        (c.brand?.name || '').toLowerCase().includes(q) ||
-        (c.category || '').toLowerCase().includes(q);
       const matchCat = category === 'all' || c.category === category;
-      return matchSearch && matchCat;
+      if (!matchCat) return false;
+      if (!q) return true;
+      const carText = [
+        c.name,
+        c.brand?.name,
+        c.category,
+        c.description,
+        ...(Array.isArray(c.specs) ? c.specs.flatMap((s) => [s.label, s.value]) : []),
+      ]
+        .filter(Boolean)
+        .join(' ')
+        .toLowerCase();
+      if (carText.includes(q)) return true;
+      return (c.variants || []).some((v) =>
+        [v.name, v.price_region].filter(Boolean).join(' ').toLowerCase().includes(q)
+      );
     });
   }, [cars, search, category]);
+
+  const filteredVariantRows = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    const rows = [];
+    filteredCars.forEach((car) => {
+      const carText = [
+        car.name,
+        car.brand?.name,
+        car.category,
+        car.description,
+        ...(Array.isArray(car.specs) ? car.specs.flatMap((s) => [s.label, s.value]) : []),
+      ]
+        .filter(Boolean)
+        .join(' ')
+        .toLowerCase();
+      const carMatches = !q || carText.includes(q);
+      const vars = car.variants || [];
+      if (vars.length > 0) {
+        vars.forEach((v) => {
+          const varText = [v.name, v.price_region].filter(Boolean).join(' ').toLowerCase();
+          if (carMatches || varText.includes(q)) {
+            rows.push({ key: `${car.id}-${v.id}`, car, variant: v });
+          }
+        });
+      } else if (carMatches) {
+        rows.push({ key: car.id, car, variant: null });
+      }
+    });
+    return rows;
+  }, [filteredCars, search]);
 
   const uiCfg = profile?.socials || {};
   const catalogLimit = uiCfg.catalog_limit || '4';
@@ -474,14 +514,16 @@ export default function LandingPage() {
                 {carsSec?.subtitle && <p className="font-body text-body-md text-muted">{carsSec.subtitle}</p>}
               </div>
               <span className="font-caption text-caption-md text-muted tabular-nums">
-                Menampilkan {displayedCars.length} dari {filteredCars.length} unit
+                {isFiltered
+                  ? `Menampilkan ${filteredVariantRows.length} tipe/unit cocok`
+                  : `Menampilkan ${displayedCars.length} dari ${filteredCars.length} unit`}
               </span>
             </div>
 
-            {filteredCars.length === 0 ? (
+            {(isFiltered ? filteredVariantRows.length === 0 : filteredCars.length === 0) ? (
               <EmptyState
                 title="Unit tidak ditemukan"
-                description="Belum ada mobil yang cocok dengan filter Anda."
+                description="Belum ada mobil atau varian yang cocok dengan pencarian Anda."
                 action={
                   isFiltered ? (
                     <button
@@ -499,52 +541,59 @@ export default function LandingPage() {
               />
             ) : isFiltered ? (
               <div className="bg-bg border border-outline rounded-xl divide-y divide-outline overflow-hidden">
-                {displayedCars.map((car) => (
-                  <article
-                    key={car.id}
-                    className="px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-surface/60 transition-colors"
-                  >
-                    <div className="flex items-center gap-3.5 min-w-0">
-                      {car.coverUrl ? (
-                        <img
-                          src={car.coverUrl}
-                          alt={car.name}
-                          className="w-20 h-14 rounded-lg object-cover border border-outline bg-surface shrink-0"
-                        />
-                      ) : (
-                        <div className="w-20 h-14 rounded-lg bg-surface border border-outline flex items-center justify-center text-muted shrink-0">
-                          <span className="material-symbols-outlined text-[22px]" aria-hidden="true">directions_car</span>
+                {filteredVariantRows.map(({ key, car, variant }) => {
+                  const [rawVarName, ...restNote] = String(variant?.name || '').split('|');
+                  const varTitle = (rawVarName || '').trim() || car.name;
+                  const varDetail = restNote.join('|').trim();
+                  const priceVal = variant ? variant.price : car.minPrice;
+                  return (
+                    <article
+                      key={key}
+                      className="px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 hover:bg-surface/60 transition-colors"
+                    >
+                      <div className="flex items-center gap-3 min-w-0 flex-1">
+                        {car.coverUrl ? (
+                          <img
+                            src={car.coverUrl}
+                            alt={car.name}
+                            className="w-16 h-11 rounded-lg object-cover border border-outline bg-surface shrink-0"
+                          />
+                        ) : (
+                          <div className="w-16 h-11 rounded-lg bg-surface border border-outline flex items-center justify-center text-muted shrink-0">
+                            <span className="material-symbols-outlined text-[20px]" aria-hidden="true">directions_car</span>
+                          </div>
+                        )}
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <h3 className="font-title text-[14px] font-bold text-primary truncate">{varTitle}</h3>
+                            {varDetail && (
+                              <span className="text-[11.5px] font-medium text-on-surface">{varDetail}</span>
+                            )}
+                            <span className="px-2 py-0.5 rounded-full bg-surface border border-outline text-[10.5px] font-semibold capitalize text-muted">
+                              {car.status}
+                            </span>
+                          </div>
+                          <p className="font-caption text-[11.5px] text-muted mt-0.5 truncate">
+                            {[car.brand?.name, car.name, car.category, variant?.price_region].filter(Boolean).join(' · ')}
+                          </p>
                         </div>
-                      )}
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <h3 className="font-title text-[15px] font-bold text-on-bg truncate">{car.name}</h3>
-                          <span className="px-2 py-0.5 rounded-full bg-surface border border-outline text-[11px] font-semibold capitalize text-on-surface">
-                            {car.status}
-                          </span>
-                        </div>
-                        <p className="font-caption text-[12px] text-muted mt-0.5">
-                          {[car.brand?.name, car.category, car.variants?.length ? `${car.variants.length} Varian` : null]
-                            .filter(Boolean)
-                            .join(' · ')}
-                        </p>
                       </div>
-                    </div>
 
-                    <div className="flex items-center justify-between sm:justify-end gap-3 shrink-0">
-                      <span className="font-price text-[16px] font-bold text-primary tabular-nums">
-                        {car.minPrice != null ? `Mulai ${formatRupiah(car.minPrice)}` : 'Hubungi sales'}
-                      </span>
-                      <Link
-                        to={`/mobil/${car.id}`}
-                        className="inline-flex items-center justify-center gap-1.5 h-9 px-4 rounded-lg bg-primary text-on-primary font-label text-[12.5px] font-semibold hover:bg-primary-dark transition-colors"
-                      >
-                        <span>Lihat detail</span>
-                        <span className="material-symbols-outlined text-[15px]" aria-hidden="true">arrow_forward</span>
-                      </Link>
-                    </div>
-                  </article>
-                ))}
+                      <div className="flex items-center justify-between sm:justify-end gap-3 shrink-0">
+                        <span className="font-price text-[15px] font-bold text-on-bg tabular-nums">
+                          {priceVal != null ? formatRupiah(priceVal) : 'Hubungi sales'}
+                        </span>
+                        <Link
+                          to={`/mobil/${car.id}`}
+                          className="inline-flex items-center justify-center gap-1 h-8 px-3 rounded-[6px] bg-primary text-on-primary font-label text-[12px] font-semibold hover:bg-primary-dark transition-colors"
+                        >
+                          <span>Lihat detail</span>
+                          <span className="material-symbols-outlined text-[14px]" aria-hidden="true">arrow_forward</span>
+                        </Link>
+                      </div>
+                    </article>
+                  );
+                })}
               </div>
             ) : (
               <>
