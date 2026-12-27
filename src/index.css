@@ -287,6 +287,21 @@ html[data-theme="amoled"] textarea {
   animation: dialSpin 5.2s linear infinite;
 }
 
+@keyframes imgSwitchIn {
+  from {
+    opacity: 0;
+    transform: scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.animate-img-switch {
+  animation: imgSwitchIn 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
 /* Scrollbar tipis & samar untuk estetika */
 * {
   scrollbar-width: thin;

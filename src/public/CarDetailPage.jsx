@@ -9,10 +9,10 @@ import { WhatsAppIcon, ThemeToggle } from '../components/Icons';
 import { LoadingState, ErrorState, EmptyState } from '../components/StatusStates';
 
 const PHOTO_GROUPS = [
-  { key: 'eksterior', label: 'Eksterior' },
-  { key: 'interior', label: 'Interior' },
-  { key: 'keamanan', label: 'Keamanan' },
-  { key: 'performa', label: 'Performa' },
+  { key: 'eksterior', label: 'Eksterior', icon: 'directions_car' },
+  { key: 'interior', label: 'Interior', icon: 'airline_seat_recline_normal' },
+  { key: 'keamanan', label: 'Keamanan', icon: 'shield' },
+  { key: 'performa', label: 'Performa', icon: 'speed' },
 ];
 
 function getSpecIcon(label) {
@@ -302,11 +302,16 @@ export default function CarDetailPage() {
                 <button
                   type="button"
                   onClick={() => setZoomOpen(true)}
-                  className="w-full block relative group cursor-zoom-in"
+                  className="w-full block relative group cursor-zoom-in overflow-hidden"
                   aria-label="Perbesar foto"
                 >
-                  <img src={displayUrl} alt={currentPhoto?.title || car.name} className="w-full aspect-[16/10] object-cover" />
-                  <span className="absolute bottom-3 right-3 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-bg/90 border border-outline font-caption text-[12px] text-on-bg">
+                  <img
+                    key={displayUrl}
+                    src={displayUrl}
+                    alt={currentPhoto?.title || car.name}
+                    className="w-full aspect-[16/10] object-cover animate-img-switch"
+                  />
+                  <span className="absolute bottom-3 right-3 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-bg/90 border border-outline font-caption text-[12px] text-on-bg transition-transform group-hover:scale-105">
                     <span className="material-symbols-outlined text-[16px]" aria-hidden="true">zoom_in</span>
                     <span>Perbesar</span>
                   </span>
@@ -330,53 +335,83 @@ export default function CarDetailPage() {
 
             {/* Thumbnail strip jika ada >1 foto di kelompok */}
             {groupPhotos.length > 1 && (
-              <div className="flex gap-2 overflow-x-auto pb-1">
-                {groupPhotos.map((p, idx) => (
-                  <button
-                    key={p.id}
-                    type="button"
-                    onClick={() => {
-                      setColorOverrideUrl('');
-                      setActivePhotoIndex(idx);
-                    }}
-                    className={`w-20 aspect-[16/10] rounded-lg overflow-hidden border-2 shrink-0 ${
-                      idx === activePhotoIndex && !colorOverrideUrl ? 'border-primary' : 'border-outline'
-                    }`}
-                  >
-                    <img src={p.url} alt={p.title || ''} className="w-full h-full object-cover" />
-                  </button>
-                ))}
+              <div className="flex gap-2 overflow-x-auto pb-1.5">
+                {groupPhotos.map((p, idx) => {
+                  const selected = idx === activePhotoIndex && !colorOverrideUrl;
+                  return (
+                    <button
+                      key={p.id}
+                      type="button"
+                      onClick={() => {
+                        setColorOverrideUrl('');
+                        setActivePhotoIndex(idx);
+                      }}
+                      className={`w-20 aspect-[16/10] rounded-xl overflow-hidden border-2 shrink-0 transition-all duration-300 ${
+                        selected
+                          ? 'border-primary ring-2 ring-primary/25 scale-[1.03] shadow-sm'
+                          : 'border-outline opacity-75 hover:opacity-100 hover:border-primary/50'
+                      }`}
+                    >
+                      <img src={p.url} alt={p.title || ''} className="w-full h-full object-cover" />
+                    </button>
+                  );
+                })}
               </div>
             )}
 
-            {/* Photo Group Tabs (1:1 4-tab bar) */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-1 p-1 rounded-xl bg-surface border border-outline">
-              {PHOTO_GROUPS.map((g) => {
-                const count = photos.filter((p) => p.section === g.key).length;
-                const isActive = activeGroup === g.key;
-                return (
-                  <button
-                    key={g.key}
-                    type="button"
-                    disabled={count === 0}
-                    onClick={() => {
-                      setColorOverrideUrl('');
-                      setActiveGroup(g.key);
-                      setActivePhotoIndex(0);
+            {/* Photo Group Tabs (Animated Sliding Indicator) */}
+            {(() => {
+              const activeIdx = Math.max(0, PHOTO_GROUPS.findIndex((g) => g.key === activeGroup));
+              return (
+                <div className="relative grid grid-cols-2 sm:grid-cols-4 gap-1 p-1.5 rounded-2xl bg-surface border border-outline">
+                  <div
+                    className="hidden sm:block absolute top-1.5 bottom-1.5 left-1.5 rounded-xl bg-primary shadow-sm transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] pointer-events-none"
+                    style={{
+                      width: 'calc((100% - 12px) / 4)',
+                      transform: `translateX(${activeIdx * 100}%)`,
                     }}
-                    className={`h-10 px-3 rounded-lg font-label text-[13px] transition-colors ${
-                      isActive
-                        ? 'bg-primary text-on-primary'
-                        : count === 0
-                        ? 'text-muted/50 cursor-not-allowed'
-                        : 'text-on-surface hover:bg-bg'
-                    }`}
-                  >
-                    {g.label}
-                  </button>
-                );
-              })}
-            </div>
+                    aria-hidden="true"
+                  />
+                  {PHOTO_GROUPS.map((g) => {
+                    const count = photos.filter((p) => p.section === g.key).length;
+                    const isActive = activeGroup === g.key;
+                    return (
+                      <button
+                        key={g.key}
+                        type="button"
+                        disabled={count === 0}
+                        onClick={() => {
+                          setColorOverrideUrl('');
+                          setActiveGroup(g.key);
+                          setActivePhotoIndex(0);
+                        }}
+                        className={`relative z-10 h-10 px-3 rounded-xl font-label text-[12.5px] font-semibold inline-flex items-center justify-center gap-1.5 transition-all duration-300 ${
+                          isActive
+                            ? 'bg-primary sm:bg-transparent text-on-primary shadow-sm sm:shadow-none'
+                            : count === 0
+                            ? 'text-muted/45 cursor-not-allowed'
+                            : 'text-on-surface hover:text-primary'
+                        }`}
+                      >
+                        <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+                          {g.icon}
+                        </span>
+                        <span>{g.label}</span>
+                        {count > 0 && (
+                          <span
+                            className={`px-1.5 py-0.2 rounded-full text-[10px] tabular-nums ${
+                              isActive ? 'bg-white/20 text-on-primary' : 'bg-bg border border-outline text-muted'
+                            }`}
+                          >
+                            {count}
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              );
+            })()}
           </div>
 
           <div className="lg:col-span-5 flex flex-col gap-3">
@@ -419,9 +454,9 @@ export default function CarDetailPage() {
                       onClick={() => {
                         if (c.photo_url) setColorOverrideUrl(c.photo_url);
                       }}
-                      className={`h-10 px-3 rounded-lg border flex items-center gap-2 text-left transition-colors ${
+                      className={`h-10 px-3 rounded-xl border flex items-center gap-2 text-left transition-all duration-300 ${
                         colorOverrideUrl && colorOverrideUrl === c.photo_url
-                          ? 'border-primary bg-promo-bg'
+                          ? 'border-primary bg-promo-bg shadow-xs scale-[1.02]'
                           : 'border-outline bg-surface hover:border-primary'
                       }`}
                     >

@@ -721,8 +721,11 @@ function CarEditor({ car, brands, variants, colors, photos, onSaved, notify }) {
       {/* Varian & Harga + Warna dalam 2 kolom di layar lebar */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <section className="bg-bg border border-outline rounded-xl p-4 flex flex-col gap-3">
-          <h4 className="font-title text-[13.5px] font-semibold text-on-bg">Varian &amp; Harga OTR ({variants.length})</h4>
-          <div className="divide-y divide-outline">
+          <div className="flex items-center justify-between gap-2">
+            <h4 className="font-title text-[13.5px] font-semibold text-on-bg">Varian &amp; Harga OTR ({variants.length})</h4>
+            {variants.length > 4 && <span className="text-[11px] text-muted">Scroll untuk lihat semua</span>}
+          </div>
+          <div className="max-h-[245px] overflow-y-auto pr-1 divide-y divide-outline">
             {variants.map((v) => (
               <div key={v.id} className="py-2.5 flex flex-col gap-2">
                 {editVarId === v.id ? (

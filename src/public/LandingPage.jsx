@@ -529,6 +529,55 @@ export default function LandingPage() {
                   ) : null
                 }
               />
+            ) : isFiltered ? (
+              <div className="bg-bg border border-outline rounded-xl divide-y divide-outline overflow-hidden">
+                {displayedCars.map((car) => (
+                  <article
+                    key={car.id}
+                    className="px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-surface/60 transition-colors"
+                  >
+                    <div className="flex items-center gap-3.5 min-w-0">
+                      {car.coverUrl ? (
+                        <img
+                          src={car.coverUrl}
+                          alt={car.name}
+                          className="w-20 h-14 rounded-lg object-cover border border-outline bg-surface shrink-0"
+                        />
+                      ) : (
+                        <div className="w-20 h-14 rounded-lg bg-surface border border-outline flex items-center justify-center text-muted shrink-0">
+                          <span className="material-symbols-outlined text-[22px]" aria-hidden="true">directions_car</span>
+                        </div>
+                      )}
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <h3 className="font-title text-[15px] font-bold text-on-bg truncate">{car.name}</h3>
+                          <span className="px-2 py-0.5 rounded-full bg-surface border border-outline text-[11px] font-semibold capitalize text-on-surface">
+                            {car.status}
+                          </span>
+                        </div>
+                        <p className="font-caption text-[12px] text-muted mt-0.5">
+                          {[car.brand?.name, car.category, car.variants?.length ? `${car.variants.length} Varian` : null]
+                            .filter(Boolean)
+                            .join(' · ')}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center justify-between sm:justify-end gap-3 shrink-0">
+                      <span className="font-price text-[16px] font-bold text-primary tabular-nums">
+                        {car.minPrice != null ? `Mulai ${formatRupiah(car.minPrice)}` : 'Hubungi sales'}
+                      </span>
+                      <Link
+                        to={`/mobil/${car.id}`}
+                        className="inline-flex items-center justify-center gap-1.5 h-9 px-4 rounded-lg bg-primary text-on-primary font-label text-[12.5px] font-semibold hover:bg-primary-dark transition-colors"
+                      >
+                        <span>Lihat detail</span>
+                        <span className="material-symbols-outlined text-[15px]" aria-hidden="true">arrow_forward</span>
+                      </Link>
+                    </div>
+                  </article>
+                ))}
+              </div>
             ) : (
               <>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-md items-stretch">
