@@ -346,29 +346,30 @@ export default function CarDetailPage() {
                     alt={currentPhoto?.title || car.name}
                     className="w-full aspect-[16/10] object-cover animate-img-switch"
                   />
-                  <span className="absolute top-3 right-3 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-bg/90 border border-outline font-caption text-[12px] text-on-bg shadow-xs transition-transform group-hover:scale-105">
+                  <span className="absolute bottom-3 right-3 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-bg/90 border border-outline font-caption text-[12px] text-on-bg shadow-xs transition-transform group-hover:scale-105">
                     <span className="material-symbols-outlined text-[15px]" aria-hidden="true">zoom_in</span>
                     <span>Perbesar</span>
                   </span>
-                  {(currentPhoto?.title || currentPhoto?.caption || currentPhoto?.variant_note) && (
-                    <div className="absolute inset-x-0 bottom-0 px-4 pt-8 pb-3 bg-gradient-to-t from-black/80 via-black/45 to-transparent text-white pointer-events-none">
-                      {currentPhoto.title && (
-                        <div className="font-title text-[13.5px] font-semibold leading-snug">{currentPhoto.title}</div>
-                      )}
-                      {currentPhoto.caption && (
-                        <p className="font-caption text-[12px] text-white/85 line-clamp-2 mt-0.5">{currentPhoto.caption}</p>
-                      )}
-                      {currentPhoto.variant_note && (
-                        <p className="font-caption text-[11.5px] text-red-200 mt-0.5">{currentPhoto.variant_note}</p>
-                      )}
-                    </div>
-                  )}
                 </button>
               ) : (
                 <div className="w-full aspect-[16/10] flex items-center justify-center text-muted">
                   <span className="material-symbols-outlined text-display-lg" aria-hidden="true">directions_car</span>
                 </div>
               )}
+
+              <div className="px-4 py-2.5 bg-bg border-t border-outline min-h-[62px] flex flex-col justify-center">
+                <div className="font-title text-[13.5px] font-semibold text-on-bg leading-snug">
+                  {currentPhoto?.title || car.name}
+                </div>
+                <p className="font-caption text-[12px] text-muted line-clamp-1 mt-0.5">
+                  {currentPhoto?.caption || [brand?.name, car.category].filter(Boolean).join(' · ')}
+                </p>
+                {currentPhoto?.variant_note && (
+                  <p className="font-caption text-[11.5px] text-primary font-medium mt-0.5">
+                    {currentPhoto.variant_note}
+                  </p>
+                )}
+              </div>
             </div>
 
             {/* Thumbnail strip jika ada >1 foto di kelompok */}
@@ -423,7 +424,7 @@ export default function CarDetailPage() {
                           setActiveGroup(g.key);
                           setActivePhotoIndex(0);
                         }}
-                        className={`relative z-10 h-9 px-2.5 rounded-lg font-label text-[12.5px] font-semibold inline-flex items-center justify-center gap-1.5 transition-colors duration-200 ${
+                        className={`relative z-10 h-10 px-2 rounded-lg font-label text-[12.5px] font-semibold flex items-center justify-center gap-1.5 transition-colors duration-200 ${
                           isActive
                             ? 'bg-primary sm:bg-transparent text-on-primary shadow-xs sm:shadow-none'
                             : count === 0
@@ -431,13 +432,15 @@ export default function CarDetailPage() {
                             : 'text-on-surface hover:text-primary'
                         }`}
                       >
-                        <span className="material-symbols-outlined inline-flex items-center justify-center w-4 h-4 text-[17px] leading-none shrink-0" aria-hidden="true">
-                          {g.icon}
+                        <span className="inline-flex items-center justify-center w-5 h-5 shrink-0" aria-hidden="true">
+                          <span className="material-symbols-outlined text-[18px] leading-none">
+                            {g.icon}
+                          </span>
                         </span>
                         <span className="leading-none">{g.label}</span>
                         {count > 0 && (
                           <span
-                            className={`inline-flex items-center justify-center min-w-[20px] h-[18px] px-1.5 rounded-full text-[10.5px] font-semibold leading-none tabular-nums ${
+                            className={`inline-flex items-center justify-center min-w-[22px] h-[18px] px-1.5 rounded-full text-[11px] font-semibold leading-none tabular-nums shrink-0 ${
                               isActive ? 'bg-white/20 text-on-primary' : 'bg-bg border border-outline text-muted'
                             }`}
                           >
@@ -657,7 +660,7 @@ export default function CarDetailPage() {
                 </div>
               )}
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+              <div className="bg-bg border border-outline rounded-xl divide-y divide-outline overflow-hidden">
                 {visibleVariants.map((v) => {
                   const { modelLabel, trimName, tags } = splitVariantTitle(v.name, car.name);
                   const vWaMsg = fillWaTemplate(profile?.wa_messages?.variant, {
@@ -668,47 +671,41 @@ export default function CarDetailPage() {
                   return (
                     <article
                       key={v.id}
-                      className="p-3.5 rounded-xl bg-bg border border-outline hover:border-primary/50 transition-all flex flex-col justify-between gap-2.5 shadow-2xs"
+                      className="px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 hover:bg-surface/60 transition-colors"
                     >
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="min-w-0">
-                          <span className="block font-caption text-[11px] font-medium uppercase tracking-wider text-muted truncate">
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="px-1.5 py-0.5 rounded bg-promo-bg text-on-promo font-label text-[10.5px] font-semibold uppercase tracking-wide shrink-0">
                             {modelLabel}
                           </span>
-                          <h3 className="font-title text-[14.5px] font-bold text-on-bg leading-snug">{trimName}</h3>
+                          <h3 className="font-title text-[14px] font-bold text-primary leading-snug">{trimName}</h3>
+                          {tags.map((t) => (
+                            <span
+                              key={t}
+                              className="px-1.5 py-0.5 rounded bg-surface border border-outline font-label text-[10px] font-semibold text-muted"
+                            >
+                              {t}
+                            </span>
+                          ))}
                         </div>
-                        {tags.length > 0 && (
-                          <div className="flex items-center gap-1 shrink-0">
-                            {tags.map((t) => (
-                              <span
-                                key={t}
-                                className="px-1.5 py-0.5 rounded bg-surface border border-outline font-label text-[10px] font-semibold text-on-surface"
-                              >
-                                {t}
-                              </span>
-                            ))}
-                          </div>
-                        )}
+                        <p className="font-caption text-[11.5px] text-muted mt-0.5">
+                          {[v.price_region, v.price_updated_at ? `Diperbarui ${v.price_updated_at}` : null]
+                            .filter(Boolean)
+                            .join(' · ')}
+                        </p>
                       </div>
 
-                      <div className="flex items-center justify-between gap-2 pt-2 border-t border-outline/70">
-                        <div>
-                          <div className="font-price text-[16px] font-bold text-primary tabular-nums">
-                            {formatRupiah(v.price)}
-                          </div>
-                          <p className="font-caption text-[11px] text-muted">
-                            {[v.price_region, v.price_updated_at ? `Update ${v.price_updated_at}` : null]
-                              .filter(Boolean)
-                              .join(' · ')}
-                          </p>
-                        </div>
+                      <div className="flex items-center justify-between sm:justify-end gap-3 shrink-0">
+                        <span className="font-price text-[15.5px] font-bold text-on-bg tabular-nums">
+                          {formatRupiah(v.price)}
+                        </span>
                         {profile?.whatsapp && (
                           <a
                             href={buildWaUrl(profile.whatsapp, vWaMsg)}
                             target="_blank"
                             rel="noopener noreferrer"
                             onClick={() => trackEvent('wa_click', car.id)}
-                            className="inline-flex items-center justify-center h-8 px-3 rounded-lg bg-surface border border-outline text-on-bg font-label text-[12px] font-semibold hover:border-primary hover:text-primary transition-colors shrink-0"
+                            className="inline-flex items-center justify-center h-8 px-3 rounded-lg bg-surface border border-outline text-on-bg font-label text-[12px] font-semibold hover:border-primary hover:text-primary transition-colors"
                           >
                             Minta penawaran
                           </a>

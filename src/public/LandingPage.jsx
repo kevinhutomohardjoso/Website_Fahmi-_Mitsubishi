@@ -23,6 +23,7 @@ export default function LandingPage() {
   const saved = useMemo(() => readSavedFilters(), []);
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [search, setSearch] = useState(saved?.search || '');
   const [category, setCategory] = useState(saved?.category || 'all');
   const [showAllCars, setShowAllCars] = useState(false);
   const [introDone, setIntroDone] = useState(false);
@@ -41,11 +42,11 @@ export default function LandingPage() {
 
   useEffect(() => {
     try {
-      sessionStorage.setItem(FILTER_STORAGE_KEY, JSON.stringify({ category }));
+      sessionStorage.setItem(FILTER_STORAGE_KEY, JSON.stringify({ search, category }));
     } catch {
       // ignore
     }
-  }, [category]);
+  }, [search, category]);
 
   useEffect(() => {
     trackEvent('page_view');
@@ -162,13 +163,22 @@ export default function LandingPage() {
   }, [cars]);
 
   const filteredCars = useMemo(() => {
-    return cars.filter((c) => category === 'all' || c.category === category);
-  }, [cars, category]);
+    const q = search.trim().toLowerCase();
+    return cars.filter((c) => {
+      const matchSearch =
+        !q ||
+        c.name.toLowerCase().includes(q) ||
+        (c.brand?.name || '').toLowerCase().includes(q) ||
+        (c.category || '').toLowerCase().includes(q);
+      const matchCat = category === 'all' || c.category === category;
+      return matchSearch && matchCat;
+    });
+  }, [cars, search, category]);
 
   const uiCfg = profile?.socials || {};
   const catalogLimit = uiCfg.catalog_limit || '4';
   const limitNum = catalogLimit === 'all' ? Infinity : Number(catalogLimit) || 4;
-  const isFiltered = category !== 'all';
+  const isFiltered = search.trim() !== '' || category !== 'all';
   const displayedCars = isFiltered || showAllCars ? filteredCars : filteredCars.slice(0, limitNum);
 
   const toggleLike = (carId) => {
@@ -396,34 +406,57 @@ export default function LandingPage() {
               </div>
             </section>
 
-            {/* Compact Floating Category Filter */}
+            {/* Floating Search & Compact Category Bar */}
             {isVisible('cars') && (
-              <section className="relative z-20 max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 -mt-6">
-                <div className="inline-flex w-full sm:w-auto items-center gap-2.5 bg-bg border border-outline rounded-xl shadow-[0_10px_24px_rgba(0,0,0,0.08)] px-3 py-2">
-                  <span className="font-label text-[11px] font-semibold uppercase tracking-wide text-primary shrink-0">
-                    Kategori
-                  </span>
-                  <div className="w-full sm:w-52">
-                    <CustomSelect
-                      value={category}
-                      onChange={setCategory}
-                      options={[
-                        { value: 'all', label: 'Semua kategori' },
-                        ...categories.map((cat) => ({ value: cat, label: cat })),
-                      ]}
-                      buttonClassName="w-full h-9 px-3 rounded-lg border border-outline bg-surface/65 text-on-bg font-body text-[12.5px] font-medium flex items-center justify-between gap-2 hover:border-primary/60 transition-all"
-                    />
-                  </div>
-                  {isFiltered && (
-                    <button
-                      type="button"
-                      onClick={() => setCategory('all')}
-                      title="Reset kategori"
-                      className="h-9 w-9 shrink-0 rounded-lg bg-surface border border-outline text-on-surface hover:border-primary hover:text-primary transition-all inline-flex items-center justify-center"
-                    >
-                      <span className="material-symbols-outlined text-[16px]" aria-hidden="true">restart_alt</span>
-                    </button>
-                  )}
+              <section className="relative z-20 max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 -mt-7">
+                <div className="bg-bg border border-outline rounded-2xl shadow-[0_12px_28px_rgba(0,0,0,0.08)] p-2.5 sm:p-3">
+                  <form
+                    onSubmit={(e) => e.preventDefault()}
+                    className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5"
+                  >
+                    <div className="relative flex-1 min-w-0">
+                      <span
+                        className="material-symbols-outlined text-[18px] text-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                        aria-hidden="true"
+                      >
+                        search
+                      </span>
+                      <input
+                        type="search"
+                        value={search}
+                        onChange={(e) => setSearch(e.target.value)}
+                        placeholder="Cari nama mobil atau merek (mis. Xpander, Pajero)..."
+                        className="w-full h-10 pl-9 pr-3.5 rounded-xl border border-outline bg-surface/65 text-on-bg font-body text-[13px] font-medium transition-all focus:bg-bg focus:border-primary focus:ring-1 focus:ring-primary"
+                      />
+                    </div>
+
+                    <div className="flex items-center gap-2 shrink-0">
+                      <div className="w-full sm:w-44">
+                        <CustomSelect
+                          value={category}
+                          onChange={setCategory}
+                          options={[
+                            { value: 'all', label: 'Semua kategori' },
+                            ...categories.map((cat) => ({ value: cat, label: cat })),
+                          ]}
+                          buttonClassName="w-full h-10 px-3 rounded-xl border border-outline bg-surface/65 text-on-bg font-body text-[12.5px] font-medium flex items-center justify-between gap-2 hover:border-primary/60 transition-all"
+                        />
+                      </div>
+                      {isFiltered && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSearch('');
+                            setCategory('all');
+                          }}
+                          title="Reset pencarian & kategori"
+                          className="h-10 w-10 shrink-0 rounded-xl bg-surface border border-outline text-on-surface hover:border-primary hover:text-primary transition-all inline-flex items-center justify-center"
+                        >
+                          <span className="material-symbols-outlined text-[17px]" aria-hidden="true">restart_alt</span>
+                        </button>
+                      )}
+                    </div>
+                  </form>
                 </div>
               </section>
             )}
@@ -453,7 +486,10 @@ export default function LandingPage() {
                   isFiltered ? (
                     <button
                       type="button"
-                      onClick={() => setCategory('all')}
+                      onClick={() => {
+                        setSearch('');
+                        setCategory('all');
+                      }}
                       className="min-h-11 px-5 py-2 rounded bg-primary text-on-primary font-label text-label-lg"
                     >
                       Tampilkan semua mobil
