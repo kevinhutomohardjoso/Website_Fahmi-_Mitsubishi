@@ -162,53 +162,47 @@ export default function LandingPage() {
     return Array.from(set);
   }, [cars]);
 
+  const matchesTokens = (text, tokens) => {
+    const lower = String(text || '').toLowerCase();
+    return tokens.every((tok) => {
+      if (tok.length <= 2) {
+        const escaped = tok.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        return new RegExp(`\\b${escaped}\\b`, 'i').test(lower);
+      }
+      return lower.includes(tok);
+    });
+  };
+
   const filteredCars = useMemo(() => {
-    const q = search.trim().toLowerCase();
+    const tokens = search.trim().toLowerCase().split(/\s+/).filter(Boolean);
     return cars.filter((c) => {
       const matchCat = category === 'all' || c.category === category;
       if (!matchCat) return false;
-      if (!q) return true;
-      const carText = [
-        c.name,
-        c.brand?.name,
-        c.category,
-        c.description,
-        ...(Array.isArray(c.specs) ? c.specs.flatMap((s) => [s.label, s.value]) : []),
-      ]
-        .filter(Boolean)
-        .join(' ')
-        .toLowerCase();
-      if (carText.includes(q)) return true;
-      return (c.variants || []).some((v) =>
-        [v.name, v.price_region].filter(Boolean).join(' ').toLowerCase().includes(q)
-      );
+      if (tokens.length === 0) return true;
+      const carBase = [c.name, c.brand?.name, c.category].filter(Boolean).join(' ');
+      if ((c.variants || []).length > 0) {
+        return (c.variants || []).some((v) =>
+          matchesTokens([carBase, v.name, v.price_region].filter(Boolean).join(' '), tokens)
+        );
+      }
+      return matchesTokens([carBase, c.description].filter(Boolean).join(' '), tokens);
     });
   }, [cars, search, category]);
 
   const filteredVariantRows = useMemo(() => {
-    const q = search.trim().toLowerCase();
+    const tokens = search.trim().toLowerCase().split(/\s+/).filter(Boolean);
     const rows = [];
     filteredCars.forEach((car) => {
-      const carText = [
-        car.name,
-        car.brand?.name,
-        car.category,
-        car.description,
-        ...(Array.isArray(car.specs) ? car.specs.flatMap((s) => [s.label, s.value]) : []),
-      ]
-        .filter(Boolean)
-        .join(' ')
-        .toLowerCase();
-      const carMatches = !q || carText.includes(q);
+      const carBase = [car.name, car.brand?.name, car.category].filter(Boolean).join(' ');
       const vars = car.variants || [];
       if (vars.length > 0) {
         vars.forEach((v) => {
-          const varText = [v.name, v.price_region].filter(Boolean).join(' ').toLowerCase();
-          if (carMatches || varText.includes(q)) {
+          const combined = [carBase, v.name, v.price_region].filter(Boolean).join(' ');
+          if (tokens.length === 0 || matchesTokens(combined, tokens)) {
             rows.push({ key: `${car.id}-${v.id}`, car, variant: v });
           }
         });
-      } else if (carMatches) {
+      } else if (tokens.length === 0 || matchesTokens([carBase, car.description].filter(Boolean).join(' '), tokens)) {
         rows.push({ key: car.id, car, variant: null });
       }
     });

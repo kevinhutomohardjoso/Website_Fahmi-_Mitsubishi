@@ -724,8 +724,8 @@ function CarEditor({ car, brands, variants, colors, photos, onSaved, notify }) {
         </div>
       </form>
 
-      {/* Varian & Harga + Warna dalam 2 kolom di layar lebar */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      {/* Varian & Harga (Full) + Pilihan Warna ringkas di bawahnya */}
+      <div className="flex flex-col gap-4">
         <section className="bg-bg border border-outline rounded-xl p-4 flex flex-col gap-3">
           <div className="flex items-center justify-between gap-2">
             <h4 className="font-title text-[13.5px] font-semibold text-on-bg">Varian &amp; Harga OTR ({variants.length})</h4>
@@ -865,23 +865,26 @@ function CarEditor({ car, brands, variants, colors, photos, onSaved, notify }) {
           </form>
         </section>
 
-        <section className="bg-bg border border-outline rounded-xl p-4 flex flex-col gap-3">
-          <h4 className="font-title text-[13.5px] font-semibold text-on-bg">Pilihan Warna ({colors.length})</h4>
-          <div className="flex flex-wrap gap-1.5">
-            {colors.map((c) => (
-              <div key={c.id} className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-outline bg-surface text-[12px]">
-                <span className="w-3.5 h-3.5 rounded-full border border-outline" style={{ backgroundColor: c.hex || '#ccc' }} />
-                <span>{c.name}</span>
-                <button type="button" onClick={() => handleDeleteColor(c)} className="text-primary-dark font-bold ml-0.5">×</button>
+        <section className="bg-bg border border-outline rounded-xl p-4 flex flex-col gap-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h4 className="font-title text-[13.5px] font-semibold text-on-bg">Pilihan Warna ({colors.length})</h4>
+            {colors.length > 0 && (
+              <div className="flex flex-wrap gap-1.5">
+                {colors.map((c) => (
+                  <div key={c.id} className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-outline bg-surface text-[12px]">
+                    <span className="w-3.5 h-3.5 rounded-full border border-outline" style={{ backgroundColor: c.hex || '#ccc' }} />
+                    <span>{c.name}</span>
+                    <button type="button" onClick={() => handleDeleteColor(c)} className="text-primary-dark font-bold ml-0.5">×</button>
+                  </div>
+                ))}
               </div>
-            ))}
+            )}
           </div>
-          <form onSubmit={handleAddColor} className="grid grid-cols-1 sm:grid-cols-4 gap-2 pt-2 border-t border-outline mt-auto items-center">
-            <input type="text" required placeholder="Nama warna" value={colorForm.name} onChange={(e) => setColorForm({ ...colorForm, name: e.target.value })} className={`${inputCls} sm:col-span-2`} />
-            <div className="flex items-center gap-1.5">
-              <input type="color" value={colorForm.hex} onChange={(e) => setColorForm({ ...colorForm, hex: e.target.value })} className="w-9 h-9 rounded border border-outline" />
-              <label className="flex-1 inline-flex items-center justify-center h-9 px-2 rounded-lg border border-outline bg-surface text-[11px] cursor-pointer truncate">
-                <span>{colorForm.photoFile ? 'Foto siap' : 'Foto'}</span>
+          <form onSubmit={handleAddColor} className="flex flex-wrap sm:flex-nowrap items-center gap-2 pt-2 border-t border-outline">
+            <input type="text" required placeholder="Nama warna" value={colorForm.name} onChange={(e) => setColorForm({ ...colorForm, name: e.target.value })} className={`${inputCls} flex-1 min-w-[160px]`} />
+            <input type="color" value={colorForm.hex} onChange={(e) => setColorForm({ ...colorForm, hex: e.target.value })} className="w-9 h-9 rounded border border-outline shrink-0" />
+            <label className="inline-flex items-center justify-center h-9 px-3 rounded-lg border border-outline bg-surface text-[11.5px] cursor-pointer whitespace-nowrap shrink-0">
+              <span>{colorForm.photoFile ? 'Foto siap' : 'Foto'}</span>
                 <input
                   type="file"
                   accept="image/*"
@@ -893,8 +896,7 @@ function CarEditor({ car, brands, variants, colors, photos, onSaved, notify }) {
                   className="sr-only"
                 />
               </label>
-            </div>
-            <button type="submit" disabled={addingColor} className="h-9 px-3 rounded-lg bg-text text-on-text text-[12px] font-semibold hover:bg-primary">
+            <button type="submit" disabled={addingColor} className="h-9 px-3.5 rounded-lg bg-text text-on-text text-[12px] font-semibold hover:bg-primary whitespace-nowrap shrink-0">
               {addingColor ? '...' : '+ Warna'}
             </button>
           </form>

@@ -692,19 +692,16 @@ export default function CarDetailPage() {
                         </h3>
                       </div>
 
-                      <div className="md:col-span-2 min-w-0">
-                        {detail ? (
-                          <span className="font-body text-[12px] font-medium text-on-surface truncate block">
+                      <div className="md:col-span-2 flex items-center gap-1 flex-wrap">
+                        {detail && (
+                          <span className="px-1.5 py-0.5 rounded bg-surface border border-outline font-label text-[10px] font-semibold text-muted uppercase">
                             {detail}
                           </span>
-                        ) : null}
-                      </div>
-
-                      <div className="md:col-span-1 flex items-center gap-1 flex-wrap">
+                        )}
                         {tags.map((t) => (
                           <span
                             key={t}
-                            className="px-1.5 py-0.5 rounded bg-surface border border-outline font-label text-[10px] font-semibold text-muted"
+                            className="px-1.5 py-0.5 rounded bg-surface border border-outline font-label text-[10px] font-semibold text-muted uppercase"
                           >
                             {t}
                           </span>
@@ -715,7 +712,7 @@ export default function CarDetailPage() {
                         {[v.price_region, v.price_updated_at].filter(Boolean).join(' · ')}
                       </div>
 
-                      <div className="md:col-span-3 flex items-center justify-between md:justify-end gap-2.5 shrink-0">
+                      <div className="md:col-span-4 flex items-center justify-between md:justify-end gap-4 sm:gap-5 shrink-0">
                         <span className="font-price text-[14.5px] font-bold text-on-bg tabular-nums">
                           {formatRupiah(v.price)}
                         </span>
@@ -725,7 +722,7 @@ export default function CarDetailPage() {
                             target="_blank"
                             rel="noopener noreferrer"
                             onClick={() => trackEvent('wa_click', car.id)}
-                            className="inline-flex items-center justify-center h-7 px-2.5 rounded-[6px] bg-surface border border-outline text-on-bg font-label text-[11.5px] font-semibold hover:border-primary hover:text-primary transition-colors whitespace-nowrap"
+                            className="inline-flex items-center justify-center h-7 px-3 rounded-[6px] bg-surface border border-outline text-on-bg font-label text-[11.5px] font-semibold hover:border-primary hover:text-primary transition-colors whitespace-nowrap"
                           >
                             Minta penawaran
                           </a>
