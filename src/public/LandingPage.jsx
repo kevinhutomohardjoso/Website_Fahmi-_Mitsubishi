@@ -24,9 +24,8 @@ export default function LandingPage() {
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [search, setSearch] = useState(saved?.search || '');
-  const [transmission, setTransmission] = useState(saved?.transmission || 'all');
   const [category, setCategory] = useState(saved?.category || 'all');
-  const [maxPrice, setMaxPrice] = useState(saved?.maxPrice || 'all');
+  const [maxPrice, setMaxPrice] = useState(saved?.maxPrice && saved.maxPrice !== 'all' ? saved.maxPrice : '');
   const [showAllCars, setShowAllCars] = useState(false);
   const [introDone, setIntroDone] = useState(false);
 
@@ -44,11 +43,11 @@ export default function LandingPage() {
 
   useEffect(() => {
     try {
-      sessionStorage.setItem(FILTER_STORAGE_KEY, JSON.stringify({ search, transmission, category, maxPrice }));
+      sessionStorage.setItem(FILTER_STORAGE_KEY, JSON.stringify({ search, category, maxPrice }));
     } catch {
       // ignore
     }
-  }, [search, transmission, category, maxPrice]);
+  }, [search, category, maxPrice]);
 
   useEffect(() => {
     trackEvent('page_view');
@@ -166,28 +165,24 @@ export default function LandingPage() {
 
   const filteredCars = useMemo(() => {
     const q = search.trim().toLowerCase();
-    const maxP = maxPrice === 'all' ? Infinity : Number(maxPrice);
+    const numericMax = Number(String(maxPrice || '').replace(/[^\d]/g, ''));
+    const maxP = numericMax > 0 ? numericMax : Infinity;
     return cars.filter((c) => {
       const matchSearch =
         !q ||
         c.name.toLowerCase().includes(q) ||
         (c.brand?.name || '').toLowerCase().includes(q) ||
         (c.category || '').toLowerCase().includes(q);
-      const variantText = c.variants.map((v) => v.name.toLowerCase()).join(' ');
-      const matchTrans =
-        transmission === 'all' ||
-        (transmission === 'Otomatis' && (variantText.includes('cvt') || variantText.includes('at'))) ||
-        (transmission === 'Manual' && variantText.includes('mt'));
       const matchCat = category === 'all' || c.category === category;
       const matchPrice = c.minPrice == null || c.minPrice <= maxP;
-      return matchSearch && matchTrans && matchCat && matchPrice;
+      return matchSearch && matchCat && matchPrice;
     });
-  }, [cars, search, transmission, category, maxPrice]);
+  }, [cars, search, category, maxPrice]);
 
   const uiCfg = profile?.socials || {};
   const catalogLimit = uiCfg.catalog_limit || '4';
   const limitNum = catalogLimit === 'all' ? Infinity : Number(catalogLimit) || 4;
-  const isFiltered = search.trim() !== '' || transmission !== 'all' || category !== 'all' || maxPrice !== 'all';
+  const isFiltered = search.trim() !== '' || category !== 'all' || String(maxPrice || '').trim() !== '';
   const displayedCars = isFiltered || showAllCars ? filteredCars : filteredCars.slice(0, limitNum);
 
   const toggleLike = (carId) => {
@@ -415,39 +410,37 @@ export default function LandingPage() {
 
             {/* Floating Filter Bar (sleek rounded-2xl) */}
             {isVisible('cars') && (
-              <section className="relative z-20 max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 -mt-8">
-                <div className="bg-bg border border-outline rounded-2xl shadow-lg p-4 md:p-5 flex flex-col gap-3.5">
+              <section className="relative z-20 max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 -mt-9">
+                <div className="bg-bg border border-outline rounded-2xl shadow-[0_14px_34px_rgba(0,0,0,0.08)] p-4 sm:p-5">
                   <form
                     onSubmit={(e) => e.preventDefault()}
-                    className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end"
+                    className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-end"
                   >
-                    <label className="flex flex-col gap-1 sm:col-span-2 lg:col-span-1">
-                      <span className="font-label text-[12px] font-semibold text-primary">Cari nama mobil</span>
-                      <input
-                        type="search"
-                        value={search}
-                        onChange={(e) => setSearch(e.target.value)}
-                        placeholder="Cari model atau merek..."
-                        className="h-10 px-3.5 rounded-xl border border-outline bg-surface/60 text-on-bg font-body text-[13px] transition-all focus:bg-bg focus:border-primary focus:ring-1 focus:ring-primary"
-                      />
+                    <label className="flex flex-col gap-1.5 sm:col-span-2 lg:col-span-5">
+                      <span className="font-label text-[11.5px] font-semibold uppercase tracking-wide text-primary">
+                        Cari model atau merek
+                      </span>
+                      <div className="relative">
+                        <span
+                          className="material-symbols-outlined text-[18px] text-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                          aria-hidden="true"
+                        >
+                          search
+                        </span>
+                        <input
+                          type="search"
+                          value={search}
+                          onChange={(e) => setSearch(e.target.value)}
+                          placeholder="Ketik nama mobil (mis. Xpander, Pajero)..."
+                          className="w-full h-11 pl-9 pr-3.5 rounded-xl border border-outline bg-surface/65 text-on-bg font-body text-[13px] font-medium transition-all focus:bg-bg focus:border-primary focus:ring-1 focus:ring-primary"
+                        />
+                      </div>
                     </label>
 
-                    <div className="flex flex-col gap-1">
-                      <span className="font-label text-[12px] font-semibold text-primary">Transmisi</span>
-                      <CustomSelect
-                        value={transmission}
-                        onChange={setTransmission}
-                        options={[
-                          { value: 'all', label: 'Semua transmisi' },
-                          { value: 'Otomatis', label: 'Otomatis / CVT' },
-                          { value: 'Manual', label: 'Manual' },
-                        ]}
-                        buttonClassName="w-full h-10 px-3.5 rounded-xl border border-outline bg-surface/60 text-on-bg font-body text-[13px] flex items-center justify-between gap-2 hover:border-primary/60 transition-all"
-                      />
-                    </div>
-
-                    <div className="flex flex-col gap-1">
-                      <span className="font-label text-[12px] font-semibold text-primary">Kategori</span>
+                    <div className="flex flex-col gap-1.5 lg:col-span-3">
+                      <span className="font-label text-[11.5px] font-semibold uppercase tracking-wide text-primary">
+                        Kategori
+                      </span>
                       <CustomSelect
                         value={category}
                         onChange={setCategory}
@@ -455,67 +448,46 @@ export default function LandingPage() {
                           { value: 'all', label: 'Semua kategori' },
                           ...categories.map((cat) => ({ value: cat, label: cat })),
                         ]}
-                        buttonClassName="w-full h-10 px-3.5 rounded-xl border border-outline bg-surface/60 text-on-bg font-body text-[13px] flex items-center justify-between gap-2 hover:border-primary/60 transition-all"
+                        buttonClassName="w-full h-11 px-3.5 rounded-xl border border-outline bg-surface/65 text-on-bg font-body text-[13px] font-medium flex items-center justify-between gap-2 hover:border-primary/60 transition-all"
                       />
                     </div>
 
-                    <div className="flex flex-col gap-1">
-                      <span className="font-label text-[12px] font-semibold text-primary">Harga maksimal</span>
-                      <CustomSelect
-                        value={maxPrice}
-                        onChange={setMaxPrice}
-                        options={[
-                          { value: 'all', label: 'Semua harga' },
-                          { value: '350000000', label: 'Maks Rp 350 jt' },
-                          { value: '500000000', label: 'Maks Rp 500 jt' },
-                          { value: '800000000', label: 'Maks Rp 800 jt' },
-                        ]}
-                        buttonClassName="w-full h-10 px-3.5 rounded-xl border border-outline bg-surface/60 text-on-bg font-body text-[13px] flex items-center justify-between gap-2 hover:border-primary/60 transition-all"
-                      />
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSearch('');
-                        setTransmission('all');
-                        setCategory('all');
-                        setMaxPrice('all');
-                      }}
-                      className="h-10 px-4 rounded-xl bg-surface border border-outline text-on-surface font-label text-[13px] font-semibold hover:border-primary hover:text-primary transition-all"
-                    >
-                      Reset filter
-                    </button>
-                  </form>
-
-                  {categories.length > 0 && (
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-3 border-t border-outline">
-                      <span className="font-caption text-[12px] text-muted shrink-0">Kategori cepat:</span>
-                      <div className="flex flex-wrap gap-1 p-1 rounded-xl bg-surface border border-outline">
-                        <button
-                          type="button"
-                          onClick={() => setCategory('all')}
-                          className={`h-9 px-3.5 rounded-lg font-label text-[12.5px] transition-all ${
-                            category === 'all' ? 'bg-primary text-on-primary shadow-sm' : 'text-on-surface hover:bg-bg'
-                          }`}
-                        >
-                          Semua
-                        </button>
-                        {categories.map((cat) => (
-                          <button
-                            key={cat}
-                            type="button"
-                            onClick={() => setCategory(cat)}
-                            className={`h-9 px-3.5 rounded-lg font-label text-[12.5px] transition-all ${
-                              category === cat ? 'bg-primary text-on-primary shadow-sm' : 'text-on-surface hover:bg-bg'
-                            }`}
-                          >
-                            {cat}
-                          </button>
-                        ))}
+                    <label className="flex flex-col gap-1.5 lg:col-span-3">
+                      <span className="font-label text-[11.5px] font-semibold uppercase tracking-wide text-primary">
+                        Anggaran maksimal
+                      </span>
+                      <div className="relative">
+                        <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[12.5px] font-semibold text-muted pointer-events-none">
+                          Rp
+                        </span>
+                        <input
+                          type="number"
+                          min="0"
+                          step="1000000"
+                          value={maxPrice}
+                          onChange={(e) => setMaxPrice(e.target.value)}
+                          placeholder="Bebas (cth: 400000000)"
+                          className="w-full h-11 pl-9 pr-3.5 rounded-xl border border-outline bg-surface/65 text-on-bg font-body text-[13px] font-medium tabular-nums transition-all focus:bg-bg focus:border-primary focus:ring-1 focus:ring-primary"
+                        />
                       </div>
+                    </label>
+
+                    <div className="lg:col-span-1 flex">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSearch('');
+                          setCategory('all');
+                          setMaxPrice('');
+                        }}
+                        title="Reset filter"
+                        className="w-full h-11 px-3 rounded-xl bg-surface border border-outline text-on-surface font-label text-[12.5px] font-semibold hover:border-primary hover:text-primary transition-all inline-flex items-center justify-center gap-1.5"
+                      >
+                        <span className="material-symbols-outlined text-[17px]" aria-hidden="true">restart_alt</span>
+                        <span className="lg:hidden">Reset</span>
+                      </button>
                     </div>
-                  )}
+                  </form>
                 </div>
               </section>
             )}
@@ -548,7 +520,7 @@ export default function LandingPage() {
                       onClick={() => {
                         setSearch('');
                         setCategory('all');
-                        setMaxPrice('all');
+                        setMaxPrice('');
                       }}
                       className="min-h-11 px-5 py-2 rounded bg-primary text-on-primary font-label text-label-lg"
                     >

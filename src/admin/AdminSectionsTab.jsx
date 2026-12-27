@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { supabase, uploadMediaFile, removeMediaByUrl } from '../lib/supabase';
 import CustomSelect from '../components/CustomSelect';
 import ImageCropModal from '../components/ImageCropModal';
@@ -833,40 +834,42 @@ export default function AdminSectionsTab({ sections, profile, cars, view = 'sect
       </div>
 
       {/* Modal Zoom Preview Bagian */}
-      {zoomSection && (
-        <div
-          className="fixed inset-0 z-50 bg-black/80 p-4 flex items-center justify-center"
-          role="dialog"
-          aria-modal="true"
-          onClick={() => setZoomSection(null)}
-        >
+      {zoomSection &&
+        createPortal(
           <div
-            className="bg-bg border border-outline rounded-xl max-w-4xl w-full overflow-hidden shadow-2xl animate-page-enter"
-            onClick={(e) => e.stopPropagation()}
+            className="fixed inset-0 z-[100] bg-black/80 p-4 flex items-center justify-center"
+            role="dialog"
+            aria-modal="true"
+            onClick={() => setZoomSection(null)}
           >
-            <div className="px-4 py-2.5 border-b border-outline flex items-center justify-between">
-              <span className="font-title text-[14px] font-semibold text-on-bg">
-                Contoh posisi: {zoomSection.label}
-              </span>
-              <button
-                type="button"
-                onClick={() => setZoomSection(null)}
-                aria-label="Tutup pratinjau"
-                className="w-8 h-8 rounded-lg bg-surface border border-outline text-on-surface flex items-center justify-center hover:border-primary"
-              >
-                <span className="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
-              </button>
+            <div
+              className="bg-bg border border-outline rounded-xl max-w-4xl w-full overflow-hidden shadow-2xl animate-page-enter"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="px-4 py-2.5 border-b border-outline flex items-center justify-between">
+                <span className="font-title text-[14px] font-semibold text-on-bg">
+                  Contoh posisi: {zoomSection.label}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setZoomSection(null)}
+                  aria-label="Tutup pratinjau"
+                  className="w-8 h-8 rounded-lg bg-surface border border-outline text-on-surface flex items-center justify-center hover:border-primary"
+                >
+                  <span className="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
+                </button>
+              </div>
+              <div className="p-3 bg-surface flex items-center justify-center max-h-[80vh] overflow-auto">
+                <img
+                  src={zoomSection.src}
+                  alt={`Contoh ${zoomSection.label}`}
+                  className="max-w-full rounded-lg border border-outline object-contain"
+                />
+              </div>
             </div>
-            <div className="p-3 bg-surface flex items-center justify-center max-h-[80vh] overflow-auto">
-              <img
-                src={zoomSection.src}
-                alt={`Contoh ${zoomSection.label}`}
-                className="max-w-full rounded-lg border border-outline object-contain"
-              />
-            </div>
-          </div>
-        </div>
-      )}
+          </div>,
+          document.body
+        )}
       {cropState && (
         <ImageCropModal
           file={cropState.file}

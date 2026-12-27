@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { Link, useParams } from 'react-router-dom';
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
 import { formatRupiah, buildWaUrl, fillWaTemplate } from '../lib/format';
@@ -294,7 +295,7 @@ export default function CarDetailPage() {
         </div>
 
         {/* 1. Foto Utama, Nama, Harga & Warna */}
-        <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch bg-bg/95 backdrop-blur-sm border border-outline rounded-2xl p-4 sm:p-5 shadow-sm">
+        <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start bg-bg/95 backdrop-blur-sm border border-outline rounded-2xl p-4 sm:p-5 shadow-sm">
           <div className="lg:col-span-7 flex flex-col gap-3">
             <div className="hero-card relative rounded-xl overflow-hidden bg-surface border border-outline">
               {displayUrl ? (
@@ -495,7 +496,7 @@ export default function CarDetailPage() {
 
             {/* Highlight Promo & Keuntungan Pembelian */}
             {promoSection?.visible !== false && (
-              <div className="mt-auto bg-surface border border-outline rounded-xl p-3.5 flex flex-col gap-2">
+              <div className="bg-surface border border-outline rounded-xl p-3.5 flex flex-col gap-2">
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-title text-[13px] font-semibold text-on-surface">
                     {promoSection?.title || 'Keuntungan pembelian bulan ini'}
@@ -575,7 +576,7 @@ export default function CarDetailPage() {
         )}
 
         {/* 3. Spesifikasi Ringkas & Form Test Drive */}
-        <section className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+        <section className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
           {Array.isArray(car.specs) && car.specs.length > 0 && (
             <div className="lg:col-span-7 bg-bg border border-outline rounded-xl overflow-hidden flex flex-col">
               <div className="px-5 py-3.5 border-b border-outline flex items-center justify-between gap-2">
@@ -658,29 +659,32 @@ export default function CarDetailPage() {
       </footer>
 
       {/* Lightbox Zoom Foto */}
-      {zoomOpen && displayUrl && (
-        <div
-          className="fixed inset-0 z-50 bg-text/90 p-gutter-md flex items-center justify-center"
-          role="dialog"
-          aria-modal="true"
-          onClick={() => setZoomOpen(false)}
-        >
-          <button
-            type="button"
+      {zoomOpen &&
+        displayUrl &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[100] bg-black/85 p-gutter-md flex items-center justify-center"
+            role="dialog"
+            aria-modal="true"
             onClick={() => setZoomOpen(false)}
-            aria-label="Tutup foto"
-            className="fixed top-4 right-4 w-11 h-11 rounded-full bg-bg text-on-bg flex items-center justify-center"
           >
-            <span className="material-symbols-outlined" aria-hidden="true">close</span>
-          </button>
-          <img
-            src={displayUrl}
-            alt={currentPhoto?.title || car.name}
-            className="max-w-full max-h-[85vh] rounded-md object-contain"
-            onClick={(e) => e.stopPropagation()}
-          />
-        </div>
-      )}
+            <button
+              type="button"
+              onClick={() => setZoomOpen(false)}
+              aria-label="Tutup foto"
+              className="fixed top-4 right-4 w-11 h-11 rounded-full bg-bg text-on-bg border border-outline flex items-center justify-center shadow-lg"
+            >
+              <span className="material-symbols-outlined" aria-hidden="true">close</span>
+            </button>
+            <img
+              src={displayUrl}
+              alt={currentPhoto?.title || car.name}
+              className="max-w-full max-h-[85vh] rounded-md object-contain shadow-2xl"
+              onClick={(e) => e.stopPropagation()}
+            />
+          </div>,
+          document.body
+        )}
     </div>
   );
 }

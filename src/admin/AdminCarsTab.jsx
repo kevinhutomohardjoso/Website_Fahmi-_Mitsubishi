@@ -379,6 +379,8 @@ function CarEditor({ car, brands, variants, colors, photos, onSaved, notify }) {
     file: null,
   });
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
+  const [editPhotoId, setEditPhotoId] = useState('');
+  const [editPhotoForm, setEditPhotoForm] = useState({ section: 'eksterior', title: '', caption: '', variant_note: '' });
   const [cropTarget, setCropTarget] = useState(null);
 
   const handleSaveCar = async (e) => {
@@ -874,25 +876,130 @@ function CarEditor({ car, brands, variants, colors, photos, onSaved, notify }) {
         </section>
       </div>
 
-      {/* Foto Mobil */}
+      {/* Foto Mobil: Dikelompokkan per kategori + scroll ~9 item + bisa edit */}
       <section className="bg-bg border border-outline rounded-xl p-4 flex flex-col gap-3">
-        <h4 className="font-title text-[13.5px] font-semibold text-on-bg">Foto Mobil ({photos.length})</h4>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
-          {photos.map((p) => (
-            <div key={p.id} className="p-2 rounded-lg border border-outline bg-surface flex items-center gap-2.5">
-              <img src={p.url} alt={p.title || ''} className="w-16 h-12 rounded object-cover border border-outline shrink-0" />
-              <div className="min-w-0 flex-1">
-                <div className="text-[12px] font-semibold text-on-surface truncate">{p.title || p.section}</div>
-                <div className="text-[11px] text-muted">{p.section} {p.is_cover ? '· Utama' : ''}</div>
-                <div className="flex gap-2.5 pt-0.5 text-[11px]">
-                  {!p.is_cover && (
-                    <button type="button" onClick={() => handleSetCover(p)} className="underline text-on-bg">Jadikan utama</button>
-                  )}
-                  <button type="button" onClick={() => handleDeletePhoto(p)} className="underline text-primary-dark">Hapus</button>
+        <div className="flex items-center justify-between gap-2">
+          <h4 className="font-title text-[13.5px] font-semibold text-on-bg">Foto Mobil ({photos.length})</h4>
+          <span className="text-[11px] text-muted">Dikelompokkan per bagian · Scroll untuk lihat semua</span>
+        </div>
+
+        <div className="max-h-[340px] overflow-y-auto pr-1 flex flex-col gap-3.5">
+          {PHOTO_GROUPS.map((grp) => {
+            const grpPhotos = photos.filter((p) => p.section === grp.value);
+            if (grpPhotos.length === 0) return null;
+            return (
+              <div key={grp.value} className="flex flex-col gap-2">
+                <div className="flex items-center justify-between border-b border-outline pb-1">
+                  <span className="text-[11.5px] font-semibold uppercase tracking-wide text-primary">
+                    {grp.label} ({grpPhotos.length})
+                  </span>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                  {grpPhotos.map((p) => (
+                    <div key={p.id} className="p-2 rounded-lg border border-outline bg-surface flex flex-col gap-2">
+                      {editPhotoId === p.id ? (
+                        <div className="flex flex-col gap-1.5">
+                          <select
+                            value={editPhotoForm.section}
+                            onChange={(e) => setEditPhotoForm({ ...editPhotoForm, section: e.target.value })}
+                            className="h-8 px-2 rounded-md border border-outline bg-bg text-on-bg text-[11.5px]"
+                          >
+                            {PHOTO_GROUPS.map((g) => (
+                              <option key={g.value} value={g.value}>{g.label}</option>
+                            ))}
+                          </select>
+                          <input
+                            type="text"
+                            placeholder="Judul foto"
+                            value={editPhotoForm.title}
+                            onChange={(e) => setEditPhotoForm({ ...editPhotoForm, title: e.target.value })}
+                            className="h-8 px-2 rounded-md border border-outline bg-bg text-on-bg text-[11.5px]"
+                          />
+                          <input
+                            type="text"
+                            placeholder="Penjelasan singkat"
+                            value={editPhotoForm.caption}
+                            onChange={(e) => setEditPhotoForm({ ...editPhotoForm, caption: e.target.value })}
+                            className="h-8 px-2 rounded-md border border-outline bg-bg text-on-bg text-[11.5px]"
+                          />
+                          <input
+                            type="text"
+                            placeholder="Catatan varian (opsional)"
+                            value={editPhotoForm.variant_note}
+                            onChange={(e) => setEditPhotoForm({ ...editPhotoForm, variant_note: e.target.value })}
+                            className="h-8 px-2 rounded-md border border-outline bg-bg text-on-bg text-[11.5px]"
+                          />
+                          <div className="flex items-center justify-end gap-1.5 pt-1">
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                const { error } = await supabase
+                                  .from('car_photos')
+                                  .update({
+                                    section: editPhotoForm.section,
+                                    title: editPhotoForm.title.trim() || null,
+                                    caption: editPhotoForm.caption.trim() || null,
+                                    variant_note: editPhotoForm.variant_note.trim() || null,
+                                  })
+                                  .eq('id', p.id);
+                                if (error) notify(error.message, 'error');
+                                else {
+                                  setEditPhotoId('');
+                                  notify('Detail foto diperbarui.', 'success');
+                                  onSaved();
+                                }
+                              }}
+                              className="h-7 px-2.5 rounded bg-primary text-on-primary text-[11px] font-semibold"
+                            >
+                              Simpan
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setEditPhotoId('')}
+                              className="h-7 px-2.5 rounded border border-outline bg-bg text-on-bg text-[11px] font-semibold"
+                            >
+                              Batal
+                            </button>
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="flex items-center gap-2.5">
+                          <img src={p.url} alt={p.title || ''} className="w-16 h-12 rounded object-cover border border-outline shrink-0" />
+                          <div className="min-w-0 flex-1">
+                            <div className="text-[12px] font-semibold text-on-surface truncate">{p.title || grp.label}</div>
+                            <div className="text-[11px] text-muted truncate">
+                              {p.is_cover ? 'Foto Utama · ' : ''}{p.caption || p.variant_note || grp.label}
+                            </div>
+                            <div className="flex flex-wrap gap-2.5 pt-0.5 text-[11px]">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setEditPhotoId(p.id);
+                                  setEditPhotoForm({
+                                    section: p.section || 'eksterior',
+                                    title: p.title || '',
+                                    caption: p.caption || '',
+                                    variant_note: p.variant_note || '',
+                                  });
+                                }}
+                                className="underline text-on-bg"
+                              >
+                                Ubah
+                              </button>
+                              {!p.is_cover && (
+                                <button type="button" onClick={() => handleSetCover(p)} className="underline text-on-bg">Jadikan utama</button>
+                              )}
+                              <button type="button" onClick={() => handleDeletePhoto(p)} className="underline text-primary-dark">Hapus</button>
+                            </div>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  ))}
                 </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
 
         <form onSubmit={handleAddPhoto} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 pt-2 border-t border-outline">

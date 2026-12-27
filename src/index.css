@@ -287,6 +287,35 @@ html[data-theme="amoled"] textarea {
   animation: dialSpin 5.2s linear infinite;
 }
 
+/* Scrollbar tipis & samar untuk estetika */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(107, 112, 117, 0.28) transparent;
+}
+*::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+*::-webkit-scrollbar-thumb {
+  background-color: rgba(107, 112, 117, 0.25);
+  border-radius: 9999px;
+}
+*::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(107, 112, 117, 0.45);
+}
+html[data-theme="amoled"] * {
+  scrollbar-color: rgba(255, 255, 255, 0.16) transparent;
+}
+html[data-theme="amoled"] *::-webkit-scrollbar-thumb {
+  background-color: rgba(255, 255, 255, 0.14);
+}
+html[data-theme="amoled"] *::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(255, 255, 255, 0.28);
+}
+
 /* Signature Animations (View Transition, Stagger, Sheen, Tactile Press) */
 ::view-transition-old(root),
 ::view-transition-new(root) {

@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { compressImage } from '../lib/compressImage';
 
 const ASPECT_OPTIONS = [
@@ -150,9 +151,9 @@ export default function ImageCropModal({ file, defaultAspect = 'free', forceJpeg
     }
   };
 
-  return (
+  return createPortal(
     <div
-      className="fixed inset-0 z-50 bg-black/80 p-3 sm:p-4 flex items-center justify-center"
+      className="fixed inset-0 z-[100] bg-black/80 p-3 sm:p-4 flex items-center justify-center"
       role="dialog"
       aria-modal="true"
       onClick={onCancel}
@@ -273,6 +274,7 @@ export default function ImageCropModal({ file, defaultAspect = 'free', forceJpeg
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
