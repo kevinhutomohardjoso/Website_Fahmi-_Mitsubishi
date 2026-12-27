@@ -6,6 +6,7 @@ import { trackEvent } from '../lib/events';
 import { WhatsAppIcon, ThemeToggle } from '../components/Icons';
 import { LoadingState, ErrorState, EmptyState } from '../components/StatusStates';
 import CustomSelect from '../components/CustomSelect';
+import PromoCarousel from '../components/PromoCarousel';
 
 const FILTER_STORAGE_KEY = 'katalog_car_filters';
 
@@ -996,43 +997,13 @@ export default function LandingPage() {
       case 'promo': {
         if (!promos || promos.length === 0) return null;
         return (
-          <section key="promo" id="promo" className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 pt-section w-full">
-            <div className="flex flex-col gap-gutter-md">
-              {promos.map((pr) => (
-                <div
-                  key={pr.id}
-                  className="rounded-xl bg-bg border border-outline overflow-hidden grid grid-cols-1 md:grid-cols-12 shadow-sm"
-                >
-                  {pr.image_url && (
-                    <div className="md:col-span-5 bg-surface aspect-[16/10] md:aspect-auto">
-                      <img src={pr.image_url} alt={pr.title} className="w-full h-full object-cover" />
-                    </div>
-                  )}
-                  <div className={`${pr.image_url ? 'md:col-span-7' : 'md:col-span-12'} p-gutter-lg flex flex-col justify-center gap-2.5`}>
-                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-promo-bg text-on-promo font-label text-caption-sm font-semibold w-fit">
-                      Promo berlaku {pr.starts_on} s/d {pr.ends_on}
-                    </span>
-                    <h2 className="font-headline text-headline-lg-mobile md:text-title-lg text-on-bg">{pr.title}</h2>
-                    {pr.body && <p className="font-body text-body-md text-muted leading-relaxed">{pr.body}</p>}
-                    {profile?.whatsapp && (
-                      <div className="pt-1">
-                        <a
-                          href={buildWaUrl(profile.whatsapp, `Halo ${salesName}, saya ingin tanya promo "${pr.title}".`)}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          onClick={() => trackEvent('wa_click')}
-                          className="inline-flex items-center justify-center gap-2 min-h-11 px-5 py-2 rounded-full bg-whatsapp text-on-whatsapp font-label text-label-lg hover:opacity-90 transition-opacity"
-                        >
-                          <WhatsAppIcon />
-                          <span>Tanya promo via WhatsApp</span>
-                        </a>
-                      </div>
-                    )}
-                  </div>
-                </div>
-              ))}
-            </div>
-          </section>
+          <PromoCarousel
+            key="promo"
+            promos={promos}
+            whatsapp={profile?.whatsapp}
+            salesName={salesName}
+            onWaClick={() => trackEvent('wa_click')}
+          />
         );
       }
 
