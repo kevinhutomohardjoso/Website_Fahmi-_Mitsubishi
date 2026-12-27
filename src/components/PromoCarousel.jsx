@@ -74,95 +74,86 @@ export default function PromoCarousel({ promos = [], whatsapp, salesName, onWaCl
       onTouchEnd={handleTouchEnd}
     >
       <div className="relative rounded-2xl bg-bg border border-outline overflow-hidden shadow-sm">
+        {/* Full-card blurred ambient background from the promo poster */}
+        {current.image_url && (
+          <>
+            <img
+              src={current.image_url}
+              alt=""
+              aria-hidden="true"
+              className="pointer-events-none select-none absolute inset-0 w-full h-full object-cover blur-2xl scale-110 opacity-30"
+            />
+            <div
+              className="pointer-events-none absolute inset-0 bg-bg/70 backdrop-blur-[2px]"
+              aria-hidden="true"
+            />
+          </>
+        )}
+
         <div
           key={current.id}
-          className="grid grid-cols-1 md:grid-cols-12 items-stretch animate-img-switch"
+          className="relative z-10 p-4 sm:p-5 md:p-6 flex flex-col sm:flex-row items-center gap-4 sm:gap-6 animate-img-switch"
         >
           {current.image_url && (
-            <div
-              className={`${
-                isPortrait ? 'md:col-span-5 lg:col-span-4' : 'md:col-span-6 lg:col-span-7'
-              } relative bg-surface overflow-hidden h-[320px] sm:h-[360px] md:h-[380px] flex items-center justify-center group cursor-zoom-in`}
+            <button
+              type="button"
               onClick={() => setZoomUrl(current.image_url)}
-              role="button"
-              tabIndex={0}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.key === ' ') {
-                  e.preventDefault();
-                  setZoomUrl(current.image_url);
-                }
-              }}
               aria-label={`Perbesar poster promo ${current.title}`}
+              className="relative shrink-0 group cursor-zoom-in focus:outline-none"
             >
-              {isPortrait && (
-                <img
-                  src={current.image_url}
-                  alt=""
-                  aria-hidden="true"
-                  className="absolute inset-0 w-full h-full object-cover blur-2xl scale-110 opacity-35 pointer-events-none"
-                />
-              )}
               <img
                 src={current.image_url}
                 alt={current.title}
                 onLoad={(e) => handleImgLoad(current.id, e)}
                 className={
                   isPortrait
-                    ? 'relative z-10 max-h-full max-w-full w-auto h-full object-contain py-2 px-2 drop-shadow-md transition-transform duration-300 group-hover:scale-[1.02]'
-                    : 'w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.02]'
+                    ? 'h-[190px] sm:h-[210px] w-auto max-w-[200px] object-contain rounded-xl shadow-lg ring-1 ring-black/10 transition-transform duration-300 group-hover:scale-[1.03]'
+                    : 'w-full sm:w-[270px] md:w-[300px] aspect-[16/10] object-cover rounded-xl shadow-lg ring-1 ring-black/10 transition-transform duration-300 group-hover:scale-[1.03]'
                 }
               />
-              <span className="absolute bottom-3 right-3 z-20 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-bg/90 border border-outline font-caption text-[11.5px] text-on-bg shadow-xs opacity-90 group-hover:opacity-100 transition-opacity">
-                <span className="material-symbols-outlined text-[15px]" aria-hidden="true">zoom_in</span>
+              <span className="absolute bottom-2 right-2 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-bg/90 border border-outline font-caption text-[11px] text-on-bg shadow-sm">
+                <span className="material-symbols-outlined text-[13px]" aria-hidden="true">zoom_in</span>
                 <span>Perbesar</span>
               </span>
-            </div>
+            </button>
           )}
 
-          <div
-            className={`${
-              current.image_url
-                ? isPortrait
-                  ? 'md:col-span-7 lg:col-span-8'
-                  : 'md:col-span-6 lg:col-span-5'
-                : 'md:col-span-12'
-            } p-5 sm:p-7 md:p-8 flex flex-col justify-between gap-4`}
-          >
-            <div className="flex flex-col gap-2.5">
+          <div className="flex-1 min-w-0 w-full flex flex-col justify-center gap-3">
+            <div className="flex flex-col gap-1.5">
               <div className="flex items-center justify-between gap-2 flex-wrap">
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-promo-bg text-on-promo font-label text-[12px] font-semibold">
-                  <span className="material-symbols-outlined text-[15px]" aria-hidden="true">sell</span>
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-promo-bg text-on-promo font-label text-[11.5px] font-semibold shadow-2xs">
+                  <span className="material-symbols-outlined text-[14px]" aria-hidden="true">sell</span>
                   <span>
                     Berlaku {formatPromoDate(current.starts_on)} – {formatPromoDate(current.ends_on)}
                   </span>
                 </span>
                 {count > 1 && (
-                  <span className="px-2.5 py-0.5 rounded-full bg-surface border border-outline font-caption text-[11.5px] font-semibold text-muted tabular-nums">
+                  <span className="px-2.5 py-0.5 rounded-full bg-bg/85 border border-outline font-caption text-[11px] font-semibold text-on-bg tabular-nums">
                     Promo {safeIdx + 1} / {count}
                   </span>
                 )}
               </div>
 
-              <h2 className="font-headline text-[22px] sm:text-[26px] font-bold text-on-bg leading-tight pt-1">
+              <h2 className="font-headline text-[20px] sm:text-[23px] font-bold text-on-bg leading-snug pt-0.5">
                 {current.title}
               </h2>
 
               {current.body && (
-                <p className="font-body text-[14.5px] sm:text-[15px] text-muted leading-relaxed whitespace-pre-line">
+                <p className="font-body text-[13.5px] sm:text-[14.5px] text-on-bg/80 leading-relaxed whitespace-pre-line">
                   {current.body}
                 </p>
               )}
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-outline">
-              <div className="flex flex-wrap items-center gap-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-2.5 border-t border-outline/70">
+              <div className="flex flex-wrap items-center gap-2">
                 {waHref && (
                   <a
                     href={waHref}
                     target="_blank"
                     rel="noopener noreferrer"
                     onClick={onWaClick}
-                    className="inline-flex items-center justify-center gap-2 h-10 px-5 rounded-full bg-whatsapp text-on-whatsapp font-label text-[13.5px] font-semibold hover:opacity-90 transition-opacity"
+                    className="inline-flex items-center justify-center gap-1.5 h-9 px-4 rounded-full bg-whatsapp text-on-whatsapp font-label text-[13px] font-semibold shadow-xs hover:opacity-90 transition-opacity"
                   >
                     <WhatsAppIcon className="w-4 h-4" />
                     <span>Tanya promo via WhatsApp</span>
@@ -172,33 +163,33 @@ export default function PromoCarousel({ promos = [], whatsapp, salesName, onWaCl
                   <button
                     type="button"
                     onClick={() => setZoomUrl(current.image_url)}
-                    className="inline-flex items-center justify-center gap-1.5 h-10 px-4 rounded-full bg-surface border border-outline text-on-surface font-label text-[13px] font-semibold hover:border-primary hover:text-primary transition-colors"
+                    className="inline-flex items-center justify-center gap-1.5 h-9 px-3.5 rounded-full bg-bg/90 border border-outline text-on-bg font-label text-[12.5px] font-semibold hover:border-primary hover:text-primary transition-colors"
                   >
-                    <span className="material-symbols-outlined text-[16px]" aria-hidden="true">fullscreen</span>
+                    <span className="material-symbols-outlined text-[15px]" aria-hidden="true">fullscreen</span>
                     <span>Lihat poster</span>
                   </button>
                 )}
               </div>
 
               {count > 1 && (
-                <div className="flex items-center gap-2 ml-auto">
+                <div className="flex items-center gap-1.5 ml-auto">
                   <button
                     type="button"
                     onClick={goPrev}
                     aria-label="Promo sebelumnya"
-                    className="w-9 h-9 rounded-full bg-surface border border-outline text-on-bg hover:border-primary hover:text-primary transition-colors inline-flex items-center justify-center"
+                    className="w-8 h-8 rounded-full bg-bg/90 border border-outline text-on-bg hover:border-primary hover:text-primary transition-colors inline-flex items-center justify-center"
                   >
-                    <span className="material-symbols-outlined text-[18px]" aria-hidden="true">chevron_left</span>
+                    <span className="material-symbols-outlined text-[17px]" aria-hidden="true">chevron_left</span>
                   </button>
-                  <div className="flex items-center gap-1.5 px-1">
+                  <div className="flex items-center gap-1 px-1">
                     {promos.map((pr, idx) => (
                       <button
                         key={pr.id}
                         type="button"
                         onClick={() => setIndex(idx)}
                         aria-label={`Lihat promo ${idx + 1}`}
-                        className={`h-2 rounded-full transition-all duration-300 ${
-                          idx === safeIdx ? 'w-6 bg-primary' : 'w-2 bg-outline hover:bg-muted'
+                        className={`h-1.5 rounded-full transition-all duration-300 ${
+                          idx === safeIdx ? 'w-5 bg-primary' : 'w-1.5 bg-outline hover:bg-muted'
                         }`}
                       />
                     ))}
@@ -207,9 +198,9 @@ export default function PromoCarousel({ promos = [], whatsapp, salesName, onWaCl
                     type="button"
                     onClick={goNext}
                     aria-label="Promo berikutnya"
-                    className="w-9 h-9 rounded-full bg-surface border border-outline text-on-bg hover:border-primary hover:text-primary transition-colors inline-flex items-center justify-center"
+                    className="w-8 h-8 rounded-full bg-bg/90 border border-outline text-on-bg hover:border-primary hover:text-primary transition-colors inline-flex items-center justify-center"
                   >
-                    <span className="material-symbols-outlined text-[18px]" aria-hidden="true">chevron_right</span>
+                    <span className="material-symbols-outlined text-[17px]" aria-hidden="true">chevron_right</span>
                   </button>
                 </div>
               )}
