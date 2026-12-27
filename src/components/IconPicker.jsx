@@ -19,6 +19,7 @@ export const BUILTIN_ICONS = [
   { id: 'shield', label: 'Keamanan / Safety' },
   { id: 'description', label: 'Dokumen / STNK' },
   { id: 'sell', label: 'Promo / Diskon' },
+  { id: 'new_releases', label: 'Terbaru / Badge' },
   { id: 'star', label: 'Unggulan / Bintang' },
   { id: 'check_circle', label: 'Checklist / Siap' },
   { id: 'support_agent', label: 'Konsultasi Sales' },

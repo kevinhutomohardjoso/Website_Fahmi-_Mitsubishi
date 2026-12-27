@@ -199,9 +199,13 @@ export default function AdminSectionsTab({ sections, profile, cars, view = 'sect
     title: heroSection?.title || 'Mobil baru Anda mulai dari satu chat',
     subtitle: heroSection?.subtitle || '',
     chip1: uiCfg.hero_chip1 || 'Test drive ke rumah',
+    chip1Icon: uiCfg.hero_chip1_icon || 'directions_car',
     chip2: uiCfg.hero_chip2 || 'Dibantu proses kredit',
+    chip2Icon: uiCfg.hero_chip2_icon || 'verified',
     chip3: uiCfg.hero_chip3 || 'Tukar tambah mobil lama',
+    chip3Icon: uiCfg.hero_chip3_icon || 'swap_horiz',
     badge: uiCfg.hero_badge || 'Unit Terbaru 2026',
+    badgeIcon: uiCfg.hero_badge_icon || 'new_releases',
     heroCarId: uiCfg.hero_car_id || (cars[0]?.id || ''),
     catalogLimit: uiCfg.catalog_limit || '4',
     footerDisclaimer: footerSection?.body || '',
@@ -216,9 +220,13 @@ export default function AdminSectionsTab({ sections, profile, cars, view = 'sect
       const nextSocials = {
         ...(profile?.socials || {}),
         hero_chip1: heroForm.chip1.trim(),
+        hero_chip1_icon: heroForm.chip1Icon || 'directions_car',
         hero_chip2: heroForm.chip2.trim(),
+        hero_chip2_icon: heroForm.chip2Icon || 'verified',
         hero_chip3: heroForm.chip3.trim(),
+        hero_chip3_icon: heroForm.chip3Icon || 'swap_horiz',
         hero_badge: heroForm.badge.trim(),
+        hero_badge_icon: heroForm.badgeIcon || 'new_releases',
         hero_car_id: heroForm.heroCarId || null,
         catalog_limit: heroForm.catalogLimit,
       };
@@ -367,42 +375,54 @@ export default function AdminSectionsTab({ sections, profile, cars, view = 'sect
                 className={textareaCls}
               />
             </label>
-            <label className="flex flex-col gap-1">
+            <div className="flex flex-col gap-1">
               <span className="font-label text-[11.5px] font-semibold uppercase tracking-wide text-primary">Chip keunggulan 1</span>
-              <input
-                type="text"
-                value={heroForm.chip1}
-                onChange={(e) => setHeroForm({ ...heroForm, chip1: e.target.value })}
-                className={inputCls}
-              />
-            </label>
-            <label className="flex flex-col gap-1">
+              <div className="flex items-center gap-2">
+                <IconPicker compact value={heroForm.chip1Icon} onChange={(val) => setHeroForm({ ...heroForm, chip1Icon: val })} />
+                <input
+                  type="text"
+                  value={heroForm.chip1}
+                  onChange={(e) => setHeroForm({ ...heroForm, chip1: e.target.value })}
+                  className={inputCls}
+                />
+              </div>
+            </div>
+            <div className="flex flex-col gap-1">
               <span className="font-label text-[11.5px] font-semibold uppercase tracking-wide text-primary">Chip keunggulan 2</span>
-              <input
-                type="text"
-                value={heroForm.chip2}
-                onChange={(e) => setHeroForm({ ...heroForm, chip2: e.target.value })}
-                className={inputCls}
-              />
-            </label>
-            <label className="flex flex-col gap-1">
+              <div className="flex items-center gap-2">
+                <IconPicker compact value={heroForm.chip2Icon} onChange={(val) => setHeroForm({ ...heroForm, chip2Icon: val })} />
+                <input
+                  type="text"
+                  value={heroForm.chip2}
+                  onChange={(e) => setHeroForm({ ...heroForm, chip2: e.target.value })}
+                  className={inputCls}
+                />
+              </div>
+            </div>
+            <div className="flex flex-col gap-1">
               <span className="font-label text-[11.5px] font-semibold uppercase tracking-wide text-primary">Chip keunggulan 3</span>
-              <input
-                type="text"
-                value={heroForm.chip3}
-                onChange={(e) => setHeroForm({ ...heroForm, chip3: e.target.value })}
-                className={inputCls}
-              />
-            </label>
-            <label className="flex flex-col gap-1">
+              <div className="flex items-center gap-2">
+                <IconPicker compact value={heroForm.chip3Icon} onChange={(val) => setHeroForm({ ...heroForm, chip3Icon: val })} />
+                <input
+                  type="text"
+                  value={heroForm.chip3}
+                  onChange={(e) => setHeroForm({ ...heroForm, chip3: e.target.value })}
+                  className={inputCls}
+                />
+              </div>
+            </div>
+            <div className="flex flex-col gap-1">
               <span className="font-label text-[11.5px] font-semibold uppercase tracking-wide text-primary">Label badge foto Hero</span>
-              <input
-                type="text"
-                value={heroForm.badge}
-                onChange={(e) => setHeroForm({ ...heroForm, badge: e.target.value })}
-                className={inputCls}
-              />
-            </label>
+              <div className="flex items-center gap-2">
+                <IconPicker compact value={heroForm.badgeIcon} onChange={(val) => setHeroForm({ ...heroForm, badgeIcon: val })} />
+                <input
+                  type="text"
+                  value={heroForm.badge}
+                  onChange={(e) => setHeroForm({ ...heroForm, badge: e.target.value })}
+                  className={inputCls}
+                />
+              </div>
+            </div>
             <label className="flex flex-col gap-1 sm:col-span-2">
               <span className="font-label text-[11.5px] font-semibold uppercase tracking-wide text-primary">Unit unggulan di Hero (dari katalog)</span>
               <CustomSelect
