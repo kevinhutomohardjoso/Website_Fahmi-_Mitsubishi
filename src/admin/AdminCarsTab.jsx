@@ -370,6 +370,7 @@ function CarEditor({ car, brands, variants, colors, photos, onSaved, notify }) {
   const [editVarForm, setEditVarForm] = useState({ name: '', note: '', price: '', price_region: '' });
   const [importModal, setImportModal] = useState(null); // { fileName, rows, mode }
   const [importingVars, setImportingVars] = useState(false);
+  const [importError, setImportError] = useState('');
   const [colorForm, setColorForm] = useState({ name: '', hex: '#1C1F22', photoFile: null });
   const [addingColor, setAddingColor] = useState(false);
   const [photoForm, setPhotoForm] = useState({
@@ -494,7 +495,8 @@ function CarEditor({ car, brands, variants, colors, photos, onSaved, notify }) {
 
   const handleExportVariants = async () => {
     try {
-      const XLSX = await import('xlsx');
+      const mod = await import('xlsx');
+      const XLSX = mod.default || mod;
       const rows = variants.map((v) => {
         const [rawName, ...restNote] = String(v.name || '').split('|');
         return {
@@ -525,9 +527,11 @@ function CarEditor({ car, brands, variants, colors, photos, onSaved, notify }) {
     e.target.value = '';
     if (!file) return;
     try {
-      const XLSX = await import('xlsx');
+      setImportError('');
+      const mod = await import('xlsx');
+      const XLSX = mod.default || mod;
       const buf = await file.arrayBuffer();
-      const wb = XLSX.read(buf, { type: 'array' });
+      const wb = XLSX.read(new Uint8Array(buf), { type: 'array' });
       const firstSheet = wb.SheetNames[0];
       if (!firstSheet) throw new Error('File Excel tidak memiliki sheet.');
       const grid = XLSX.utils.sheet_to_json(wb.Sheets[firstSheet], { header: 1, defval: '' });
@@ -588,26 +592,24 @@ function CarEditor({ car, brands, variants, colors, photos, onSaved, notify }) {
       } else {
         // Tanpa header (mis: A=Nama Unit, B=Transmisi, C=OTR/Harga, D=Harga/OTR)
         parsed = nonEmptyRows.map((row) => {
-          const name = String(row[0] ?? '').trim();
-          const note = String(row[1] ?? '').trim();
-          const cVal = row[2] ?? '';
-          const dVal = row[3] ?? '';
-          let price = NaN;
+          const cells = row.map((c) => (typeof c === 'number' ? c : String(c ?? '').trim())).filter((c) => c !== '');
+          if (cells.length < 2) return { name: '', note: '', price: NaN, price_region: '', price_updated_at: today };
+          const name = String(cells[0] ?? '').trim();
+          const rest = cells.slice(1);
+          const pricePos = rest.findIndex((c) => isPriceCell(c));
+          const price = pricePos >= 0 ? toDigits(rest[pricePos]) : NaN;
+          const others = rest.filter((_, i) => i !== pricePos).map((c) => String(c).trim()).filter(Boolean);
+          let note = '';
           let price_region = '';
-
-          if (isPriceCell(dVal)) {
-            price = toDigits(dVal);
-            price_region = String(cVal).trim();
-          } else if (isPriceCell(cVal)) {
-            price = toDigits(cVal);
-            price_region = String(dVal).trim();
-          } else {
-            // Jika hanya 3 kolom (A=Nama, B=OTR, C=Harga atau A=Nama, B=Harga)
-            if (isPriceCell(row[1])) {
-              return { name, note: '', price: toDigits(row[1]), price_region: String(cVal).trim(), price_updated_at: today };
+          for (const txt of others) {
+            if (!price_region && /otr|malang|surabaya|sidoarjo|jatim|jawa|jakarta|bandung|bali/i.test(txt)) {
+              price_region = txt;
+            } else if (!note) {
+              note = txt;
+            } else if (!price_region) {
+              price_region = txt;
             }
           }
-
           return { name, note, price, price_region, price_updated_at: today };
         });
       }
@@ -628,6 +630,7 @@ function CarEditor({ car, brands, variants, colors, photos, onSaved, notify }) {
   const handleConfirmImport = async () => {
     if (!importModal || importModal.rows.length === 0) return;
     setImportingVars(true);
+    setImportError('');
     try {
       const startSort = importModal.mode === 'replace' ? 0 : variants.length;
       if (importModal.mode === 'replace') {
@@ -645,6 +648,7 @@ function CarEditor({ car, brands, variants, colors, photos, onSaved, notify }) {
       const { error: insErr } = await supabase.from('variants').insert(payload);
       if (insErr) throw insErr;
 
+      await onSaved();
       notify(
         importModal.mode === 'replace'
           ? `Data lama diganti dengan ${payload.length} varian baru.`
@@ -652,9 +656,10 @@ function CarEditor({ car, brands, variants, colors, photos, onSaved, notify }) {
         'success'
       );
       setImportModal(null);
-      onSaved();
     } catch (err) {
-      notify(err?.message || 'Gagal mengimpor varian.', 'error');
+      const msg = err?.message || 'Gagal mengimpor varian ke database.';
+      setImportError(msg);
+      notify(msg, 'error');
     } finally {
       setImportingVars(false);
     }
@@ -1346,6 +1351,12 @@ function CarEditor({ car, brands, variants, colors, photos, onSaved, notify }) {
                   </div>
                 </label>
               </div>
+
+              {importError && (
+                <div className="px-3 py-2 rounded-lg bg-promo-bg border border-primary/40 text-on-promo text-[12px] font-medium">
+                  Gagal menyimpan: {importError}
+                </div>
+              )}
 
               <div className="flex items-center justify-end gap-2 pt-1 border-t border-outline">
                 <button
