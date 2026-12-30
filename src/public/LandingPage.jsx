@@ -7,6 +7,7 @@ import { WhatsAppIcon, ThemeToggle } from '../components/Icons';
 import { LoadingState, ErrorState, EmptyState } from '../components/StatusStates';
 import CustomSelect from '../components/CustomSelect';
 import PromoCarousel from '../components/PromoCarousel';
+import { useTilt3D } from '../lib/motion';
 
 const FILTER_STORAGE_KEY = 'katalog_car_filters';
 
@@ -22,6 +23,7 @@ function readSavedFilters() {
 export default function LandingPage() {
   const { loading, error, data, reload } = useSiteData();
   const saved = useMemo(() => readSavedFilters(), []);
+  const heroTilt = useTilt3D({ maxDeg: 5, perspective: 900 });
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [search, setSearch] = useState(saved?.search || '');
@@ -53,49 +55,78 @@ export default function LandingPage() {
     trackEvent('page_view');
   }, []);
 
-  // Scroll progress bar, hero parallax & IntersectionObserver reveal
+  // Scroll progress bar, Efek 3 layered lerp parallax, Efek 5 scroll-driven marquee, & Efek 1 staggered reveal
   useEffect(() => {
     if (loading || error) return;
     const prefersMotion =
       window.matchMedia && window.matchMedia('(prefers-reduced-motion: no-preference)').matches;
     const heroEl = document.getElementById('beranda');
-    let ticking = false;
+    const marqueeA = document.getElementById('marqueeRowA');
+    const marqueeB = document.getElementById('marqueeRowB');
+    const parallaxLayers = heroEl
+      ? Array.from(heroEl.querySelectorAll('[data-parallax-speed]'))
+      : [];
 
-    const updateScroll = () => {
-      ticking = false;
+    let rafId = null;
+    let lerpedY = window.scrollY;
+    let active = true;
+
+    const tick = () => {
+      if (!active) return;
+      const targetY = window.scrollY;
+      const diff = targetY - lerpedY;
+      if (Math.abs(diff) > 0.25) {
+        lerpedY += diff * 0.12;
+      } else {
+        lerpedY = targetY;
+      }
+
       const doc = document.documentElement;
       const maxScroll = Math.max(1, doc.scrollHeight - window.innerHeight);
-      const progress = Math.min(1, Math.max(0, window.scrollY / maxScroll));
+      const progress = Math.min(1, Math.max(0, lerpedY / maxScroll));
       doc.style.setProperty('--scroll-progress', progress.toFixed(4));
-      if (heroEl && prefersMotion) {
+
+      if (prefersMotion && window.innerWidth >= 1024 && heroEl) {
         const heroH = Math.max(1, heroEl.offsetHeight);
-        const heroP = Math.min(1, Math.max(0, window.scrollY / heroH));
+        const heroP = Math.min(1, Math.max(0, lerpedY / heroH));
         heroEl.style.setProperty('--hero-p', heroP.toFixed(4));
+        const clampedY = Math.min(heroH, lerpedY);
+        parallaxLayers.forEach((layer) => {
+          const speed = Number(layer.dataset.parallaxSpeed) || 1;
+          const offset = (clampedY * (1 - speed) * 0.35).toFixed(2);
+          layer.style.transform = `translate3d(0, ${offset}px, 0)`;
+        });
+      }
+
+      if (prefersMotion && marqueeA && marqueeB) {
+        const shift = (progress * 360).toFixed(2);
+        marqueeA.style.transform = `translate3d(${-Number(shift)}px, 0, 0)`;
+        marqueeB.style.transform = `translate3d(${Number(shift) - 360}px, 0, 0)`;
+      }
+
+      if (Math.abs(targetY - lerpedY) > 0.25) {
+        rafId = requestAnimationFrame(tick);
+      } else {
+        rafId = null;
       }
     };
 
-    const onScroll = () => {
-      if (!ticking) {
-        ticking = true;
-        requestAnimationFrame(updateScroll);
-      }
+    const scheduleTick = () => {
+      if (rafId == null) rafId = requestAnimationFrame(tick);
     };
 
-    window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('resize', onScroll, { passive: true });
-    updateScroll();
+    window.addEventListener('scroll', scheduleTick, { passive: true });
+    window.addEventListener('resize', scheduleTick, { passive: true });
+    scheduleTick();
 
     let rvObserver = null;
-    let armed = false;
     const revealTargets = Array.from(
       document.querySelectorAll(
-        '#daftar-mobil .car-card, #keunggulan article, #galeri article, #tanya-jawab details, #kontak > div'
+        '#promo, #daftar-mobil .car-card, #keunggulan article, #galeri article, #tanya-jawab details, #kontak > div'
       )
     );
 
-    const armReveal = () => {
-      if (armed || !prefersMotion || !('IntersectionObserver' in window)) return;
-      armed = true;
+    if (prefersMotion && 'IntersectionObserver' in window) {
       rvObserver = new IntersectionObserver(
         (entries) => {
           entries.forEach((en) => {
@@ -105,39 +136,26 @@ export default function LandingPage() {
             }
           });
         },
-        { rootMargin: '80px 0px 80px 0px', threshold: 0 }
+        { rootMargin: '60px 0px 60px 0px', threshold: 0.02 }
       );
       revealTargets.forEach((el, idx) => {
         el.classList.add('rv');
-        const mod = idx % 4;
-        if (mod === 1) el.classList.add('rv-d1');
-        else if (mod === 2) el.classList.add('rv-d2');
-        else if (mod === 3) el.classList.add('rv-d3');
+        el.style.transitionDelay = `${(idx % 4) * 90}ms`;
         const rect = el.getBoundingClientRect();
-        if (rect.top < window.innerHeight * 0.95) el.classList.add('is-in');
+        if (rect.top < window.innerHeight * 0.96) el.classList.add('is-in');
         else rvObserver.observe(el);
       });
       document.documentElement.classList.add('rv-armed');
-    };
-
-    const onFirstScroll = () => {
-      if (window.scrollY > 4) {
-        armReveal();
-        window.removeEventListener('scroll', onFirstScroll);
-      }
-    };
-
-    if (prefersMotion && 'IntersectionObserver' in window) {
-      ['wheel', 'touchstart', 'keydown'].forEach((evt) =>
-        window.addEventListener(evt, armReveal, { once: true, passive: true })
-      );
-      window.addEventListener('scroll', onFirstScroll, { passive: true });
     }
 
     return () => {
-      window.removeEventListener('scroll', onScroll);
-      window.removeEventListener('resize', onScroll);
-      window.removeEventListener('scroll', onFirstScroll);
+      active = false;
+      if (rafId != null) cancelAnimationFrame(rafId);
+      window.removeEventListener('scroll', scheduleTick);
+      window.removeEventListener('resize', scheduleTick);
+      parallaxLayers.forEach((layer) => {
+        layer.style.transform = '';
+      });
       rvObserver?.disconnect();
     };
   }, [loading, error, data.cars.length, showAllCars]);
@@ -285,7 +303,7 @@ export default function LandingPage() {
                 aria-hidden="true"
               />
               <div className="relative max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-16 pb-20 lg:pb-24 grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-center">
-                <div className="lg:col-span-6 flex flex-col gap-gutter-md">
+                <div className="lg:col-span-6 flex flex-col gap-gutter-md" data-parallax-speed="0.88">
                   <div className="hero-anim-1 inline-flex items-center gap-3.5 bg-white/10 border border-white/20 rounded-2xl p-3 sm:p-3.5 shadow-[0_14px_34px_rgba(0,0,0,0.45)] w-fit hover:-translate-y-0.5 hover:border-white/30 transition-transform duration-200">
                     {profile?.photo_url && (
                       <img
@@ -408,8 +426,12 @@ export default function LandingPage() {
                 </div>
 
                 {(featuredCar || heroSec?.image_url) && (
-                  <div className="lg:col-span-6 hero-anim-media">
-                    <div className="hero-card relative rounded-lg overflow-hidden bg-text/40 border border-on-text/15">
+                  <div className="lg:col-span-6 hero-anim-media" data-parallax-speed="1.15">
+                    <div
+                      onPointerMove={heroTilt.onPointerMove}
+                      onPointerLeave={heroTilt.onPointerLeave}
+                      className="hero-card tilt-3d relative rounded-lg overflow-hidden bg-text/40 border border-on-text/15"
+                    >
                       <span className="absolute top-3 left-3 z-10 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-bg/95 text-primary border border-outline font-label text-caption-sm font-semibold shadow-md backdrop-blur-sm">
                         <span className="material-symbols-outlined text-caption-md" aria-hidden="true">
                           {uiCfg.hero_badge_icon || 'new_releases'}
@@ -674,20 +696,54 @@ export default function LandingPage() {
                     <button
                       type="button"
                       onClick={() => setShowAllCars((s) => !s)}
-                      className="inline-flex items-center gap-1.5 min-h-11 px-6 py-2.5 rounded-full bg-surface border border-outline text-on-surface font-label text-label-lg hover:border-primary transition-colors"
+                      className="btn-ghost-arrow inline-flex items-center gap-1.5 min-h-11 px-6 py-2.5 rounded-full bg-surface border border-outline text-on-surface font-label text-label-lg"
                     >
                       <span>
                         {showAllCars
                           ? `Tampilkan ${limitNum} unit`
                           : `Lihat unit lainnya (${filteredCars.length - limitNum})`}
                       </span>
-                      <span className="material-symbols-outlined" aria-hidden="true">
-                        {showAllCars ? 'expand_less' : 'expand_more'}
-                      </span>
+                      <i className="arrow-nudge text-[15px]" aria-hidden="true">↗</i>
                     </button>
                   </div>
                 )}
               </>
+            )}
+
+            {/* Efek 5: Scroll-driven two-row opposing marquee */}
+            {cars.length > 0 && (
+              <div className="mt-12 -mx-4 sm:-mx-6 lg:-mx-8 py-4 border-y border-outline/70 overflow-hidden select-none pointer-events-none" aria-hidden="true">
+                <div
+                  id="marqueeRowA"
+                  className="flex whitespace-nowrap gap-8 font-display text-[24px] sm:text-[32px] font-bold uppercase tracking-tight text-on-bg/15 will-change-transform"
+                >
+                  {[...Array(4)].map((_, r) => (
+                    <span key={r} className="inline-flex items-center gap-8">
+                      {cars.map((c) => (
+                        <span key={`${r}-${c.id}`}>{c.name}</span>
+                      ))}
+                    </span>
+                  ))}
+                </div>
+                <div
+                  id="marqueeRowB"
+                  className="flex whitespace-nowrap gap-8 font-display text-[24px] sm:text-[32px] font-bold uppercase tracking-tight marquee-outline mt-1 will-change-transform"
+                >
+                  {[...Array(4)].map((_, r) => (
+                    <span key={r} className="inline-flex items-center gap-8">
+                      <span>Test Drive</span>
+                      <span>·</span>
+                      <span>Kredit Mudah</span>
+                      <span>·</span>
+                      <span>Unit Ready</span>
+                      <span>·</span>
+                      <span>Garansi Resmi</span>
+                      <span>·</span>
+                      <span>Promo Terbaik</span>
+                    </span>
+                  ))}
+                </div>
+              </div>
             )}
           </section>
         );

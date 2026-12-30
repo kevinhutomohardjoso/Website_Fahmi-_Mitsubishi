@@ -400,9 +400,57 @@ button:active:not(:disabled) {
   transform: scale(0.98);
 }
 
+/* Efek 2: 3D Tilt card transition */
+.tilt-3d {
+  transition: transform 180ms ease-out;
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
+/* Efek 4: Ghost button hover (border highlight + lift + arrow nudge) */
+.btn-ghost-arrow {
+  transition: border-color 220ms ease, color 220ms ease, transform 220ms ease, background-color 220ms ease;
+}
+.btn-ghost-arrow .arrow-nudge {
+  display: inline-block;
+  opacity: 0.45;
+  font-style: normal;
+  transition: transform 220ms ease, opacity 220ms ease;
+}
+.btn-ghost-arrow:hover,
+.btn-ghost-arrow:focus-visible {
+  border-color: var(--color-primary);
+  transform: translateY(-2px);
+}
+.btn-ghost-arrow:hover .arrow-nudge,
+.btn-ghost-arrow:focus-visible .arrow-nudge {
+  opacity: 1;
+  transform: translate(3px, -3px);
+}
+
+/* Efek 5: Outline text untuk scroll-driven marquee */
+.marquee-outline {
+  color: transparent;
+  -webkit-text-stroke: 1.2px rgba(28, 31, 34, 0.35);
+}
+html[data-theme="amoled"] .marquee-outline {
+  -webkit-text-stroke: 1.2px rgba(245, 245, 247, 0.35);
+}
+
+/* Efek 6: Cursor states (grab / grabbing) untuk area geser */
+.cursor-grab-area {
+  cursor: grab;
+}
+.cursor-grab-area:active {
+  cursor: grabbing;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, .stg > *, .page-in, .hero-card::after, .animate-page-enter {
     animation: none !important;
     transition: none !important;
+  }
+  .tilt-3d {
+    transform: none !important;
   }
 }

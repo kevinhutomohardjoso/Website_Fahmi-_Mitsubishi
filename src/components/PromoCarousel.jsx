@@ -73,7 +73,7 @@ export default function PromoCarousel({ promos = [], whatsapp, salesName, onWaCl
       onTouchStart={handleTouchStart}
       onTouchEnd={handleTouchEnd}
     >
-      <div className="relative rounded-2xl bg-bg border border-outline overflow-hidden shadow-sm">
+      <div className={`relative rounded-2xl bg-bg border border-outline overflow-hidden shadow-sm ${count > 1 ? 'cursor-grab-area' : ''}`}>
         {/* Full-card blurred ambient background from the promo poster */}
         {current.image_url && (
           <>
@@ -163,10 +163,11 @@ export default function PromoCarousel({ promos = [], whatsapp, salesName, onWaCl
                   <button
                     type="button"
                     onClick={() => setZoomUrl(current.image_url)}
-                    className="inline-flex items-center justify-center gap-1.5 h-9 px-3.5 rounded-full bg-bg/90 border border-outline text-on-bg font-label text-[12.5px] font-semibold hover:border-primary hover:text-primary transition-colors"
+                    className="btn-ghost-arrow inline-flex items-center justify-center gap-1.5 h-9 px-3.5 rounded-full bg-bg/90 border border-outline text-on-bg font-label text-[12.5px] font-semibold hover:text-primary"
                   >
                     <span className="material-symbols-outlined text-[15px]" aria-hidden="true">fullscreen</span>
                     <span>Lihat poster</span>
+                    <i className="arrow-nudge text-[13px]" aria-hidden="true">↗</i>
                   </button>
                 )}
               </div>
@@ -188,9 +189,8 @@ export default function PromoCarousel({ promos = [], whatsapp, salesName, onWaCl
                         type="button"
                         onClick={() => setIndex(idx)}
                         aria-label={`Lihat promo ${idx + 1}`}
-                        className={`h-1.5 rounded-full transition-all duration-300 ${
-                          idx === safeIdx ? 'w-5 bg-primary' : 'w-1.5 bg-outline hover:bg-muted'
-                        }`}
+                        className={`h-1.5 rounded-full transition-all duration-300 ${idx === safeIdx ? 'w-5 bg-primary' : 'w-1.5 bg-outline hover:bg-muted'
+                          }`}
                       />
                     ))}
                   </div>
