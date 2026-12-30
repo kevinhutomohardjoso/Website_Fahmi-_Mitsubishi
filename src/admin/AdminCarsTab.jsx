@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { supabase, uploadMediaFile, removeMediaByUrl } from '../lib/supabase';
 import { formatRupiah } from '../lib/format';
 import ImageCropModal from '../components/ImageCropModal';
@@ -368,6 +369,8 @@ function CarEditor({ car, brands, variants, colors, photos, onSaved, notify }) {
   const [varForm, setVarForm] = useState({ name: '', note: '', price: '', price_region: 'OTR Jawa Timur' });
   const [editVarId, setEditVarId] = useState('');
   const [editVarForm, setEditVarForm] = useState({ name: '', note: '', price: '', price_region: '' });
+  const [importModal, setImportModal] = useState(null); // { fileName, rows, mode }
+  const [importingVars, setImportingVars] = useState(false);
   const [colorForm, setColorForm] = useState({ name: '', hex: '#1C1F22', photoFile: null });
   const [addingColor, setAddingColor] = useState(false);
   const [photoForm, setPhotoForm] = useState({
@@ -487,6 +490,116 @@ function CarEditor({ car, brands, variants, colors, photos, onSaved, notify }) {
     else {
       notify('Varian dihapus.', 'success');
       onSaved();
+    }
+  };
+
+  const handleExportVariants = async () => {
+    try {
+      const XLSX = await import('xlsx');
+      const rows = variants.map((v) => {
+        const [rawName, ...restNote] = String(v.name || '').split('|');
+        return {
+          'Nama Unit': (rawName || '').trim(),
+          'Manual atau Matic': restNote.join('|').trim(),
+          'Harga': Number(v.price) || 0,
+          'OTR': v.price_region || '',
+        };
+      });
+      const ws = XLSX.utils.json_to_sheet(
+        rows.length > 0
+          ? rows
+          : [{ 'Nama Unit': '', 'Manual atau Matic': '', 'Harga': '', 'OTR': 'OTR Jawa Timur' }]
+      );
+      ws['!cols'] = [{ wch: 30 }, { wch: 20 }, { wch: 15 }, { wch: 20 }];
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Varian');
+      const safeName = String(car.name || 'mobil').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+      XLSX.writeFile(wb, `varian-${safeName || 'mobil'}.xlsx`);
+      notify(variants.length > 0 ? `${variants.length} varian diekspor ke Excel.` : 'Template Excel berhasil diunduh.', 'success');
+    } catch (err) {
+      notify(err?.message || 'Gagal mengekspor Excel.', 'error');
+    }
+  };
+
+  const handleImportFileSelect = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      const XLSX = await import('xlsx');
+      const buf = await file.arrayBuffer();
+      const wb = XLSX.read(buf, { type: 'array' });
+      const firstSheet = wb.SheetNames[0];
+      if (!firstSheet) throw new Error('File Excel tidak memiliki sheet.');
+      const rawRows = XLSX.utils.sheet_to_json(wb.Sheets[firstSheet], { defval: '' });
+
+      const pickCol = (row, keys) => {
+        const entries = Object.entries(row);
+        for (const k of keys) {
+          const found = entries.find(([ek]) => ek.trim().toLowerCase() === k);
+          if (found && String(found[1] ?? '').trim() !== '') return found[1];
+        }
+        return '';
+      };
+
+      const today = new Date().toISOString().slice(0, 10);
+      const parsed = rawRows
+        .map((row) => {
+          const name = String(pickCol(row, ['nama unit', 'nama varian', 'varian', 'nama', 'tipe', 'model', 'name'])).trim();
+          const note = String(pickCol(row, ['manual atau matic', 'transmisi / keterangan', 'transmisi', 'keterangan', 'ket', 'note', 'detail'])).trim();
+          const rawPrice = pickCol(row, ['harga', 'harga otr', 'price']);
+          const priceDigits = String(rawPrice ?? '').replace(/[^\d]/g, '');
+          const price = Number(priceDigits);
+          const price_region = String(pickCol(row, ['otr', 'wilayah otr', 'wilayah', 'area', 'region', 'price_region'])).trim();
+          const rawDate = String(pickCol(row, ['tanggal update', 'tanggal', 'update', 'price_updated_at'])).trim();
+          const price_updated_at = /^\d{4}-\d{2}-\d{2}$/.test(rawDate) ? rawDate : today;
+          return { name, note, price, price_region, price_updated_at };
+        })
+        .filter((r) => r.name && Number.isFinite(r.price) && r.price >= 0);
+
+      if (parsed.length === 0) {
+        notify('Tidak ada data varian valid. Pastikan ada kolom "Nama Unit" dan "Harga".', 'error');
+        return;
+      }
+
+      setImportModal({ fileName: file.name, rows: parsed, mode: 'keep' });
+    } catch (err) {
+      notify(err?.message || 'Gagal membaca file Excel.', 'error');
+    }
+  };
+
+  const handleConfirmImport = async () => {
+    if (!importModal || importModal.rows.length === 0) return;
+    setImportingVars(true);
+    try {
+      const startSort = importModal.mode === 'replace' ? 0 : variants.length;
+      if (importModal.mode === 'replace') {
+        const { error: delErr } = await supabase.from('variants').delete().eq('car_id', car.id);
+        if (delErr) throw delErr;
+      }
+      const payload = importModal.rows.map((r, idx) => ({
+        car_id: car.id,
+        name: r.note ? `${r.name} | ${r.note}` : r.name,
+        price: r.price,
+        price_region: r.price_region || null,
+        price_updated_at: r.price_updated_at,
+        sort: startSort + idx,
+      }));
+      const { error: insErr } = await supabase.from('variants').insert(payload);
+      if (insErr) throw insErr;
+
+      notify(
+        importModal.mode === 'replace'
+          ? `Data lama diganti dengan ${payload.length} varian baru.`
+          : `${payload.length} varian baru ditambahkan (data lama dipertahankan).`,
+        'success'
+      );
+      setImportModal(null);
+      onSaved();
+    } catch (err) {
+      notify(err?.message || 'Gagal mengimpor varian.', 'error');
+    } finally {
+      setImportingVars(false);
     }
   };
 
@@ -727,9 +840,31 @@ function CarEditor({ car, brands, variants, colors, photos, onSaved, notify }) {
       {/* Varian & Harga (Full) + Pilihan Warna ringkas di bawahnya */}
       <div className="flex flex-col gap-4">
         <section className="bg-bg border border-outline rounded-xl p-4 flex flex-col gap-3">
-          <div className="flex items-center justify-between gap-2">
-            <h4 className="font-title text-[13.5px] font-semibold text-on-bg">Varian &amp; Harga OTR ({variants.length})</h4>
-            {variants.length > 4 && <span className="text-[11px] text-muted">Scroll untuk lihat semua</span>}
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <h4 className="font-title text-[13.5px] font-semibold text-on-bg">Varian &amp; Harga OTR ({variants.length})</h4>
+              {variants.length > 4 && <span className="text-[11px] text-muted hidden sm:inline">Scroll untuk lihat semua</span>}
+            </div>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <button
+                type="button"
+                onClick={handleExportVariants}
+                className="inline-flex items-center gap-1 h-8 px-2.5 rounded-lg border border-outline bg-surface text-on-surface text-[11.5px] font-semibold hover:border-primary hover:text-primary transition-colors cursor-pointer"
+              >
+                <span className="material-symbols-outlined text-[15px]" aria-hidden="true">download</span>
+                <span>Export Excel</span>
+              </button>
+              <label className="inline-flex items-center gap-1 h-8 px-2.5 rounded-lg border border-outline bg-surface text-on-surface text-[11.5px] font-semibold hover:border-primary hover:text-primary transition-colors cursor-pointer">
+                <span className="material-symbols-outlined text-[15px]" aria-hidden="true">upload_file</span>
+                <span>Import Excel</span>
+                <input
+                  type="file"
+                  accept=".xlsx,.xls,.csv"
+                  onChange={handleImportFileSelect}
+                  className="sr-only"
+                />
+              </label>
+            </div>
           </div>
           <div className="max-h-[245px] overflow-y-auto pr-1 divide-y divide-outline">
             {variants.map((v) => (
@@ -1063,6 +1198,123 @@ function CarEditor({ car, brands, variants, colors, photos, onSaved, notify }) {
           </div>
         </form>
       </section>
+      {importModal &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[120] bg-black/60 backdrop-blur-[2px] p-4 flex items-center justify-center"
+            role="dialog"
+            aria-modal="true"
+            onClick={() => !importingVars && setImportModal(null)}
+          >
+            <div
+              className="w-full max-w-lg rounded-2xl bg-bg border border-outline shadow-2xl p-5 flex flex-col gap-4"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <h3 className="font-headline text-[16px] font-bold text-on-bg">Import Varian &amp; Harga OTR</h3>
+                  <p className="text-[12px] text-muted mt-0.5">
+                    File: <strong className="text-on-bg">{importModal.fileName}</strong> · Terbaca <strong className="text-primary">{importModal.rows.length}</strong> varian valid.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  disabled={importingVars}
+                  onClick={() => setImportModal(null)}
+                  className="w-8 h-8 rounded-full bg-surface border border-outline inline-flex items-center justify-center text-on-bg hover:border-primary"
+                  aria-label="Tutup modal import"
+                >
+                  <span className="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
+                </button>
+              </div>
+
+              <div className="rounded-xl border border-outline bg-surface/60 overflow-hidden max-h-40 overflow-y-auto divide-y divide-outline">
+                {importModal.rows.slice(0, 5).map((r, i) => (
+                  <div key={i} className="px-3 py-2 flex items-center justify-between gap-2 text-[12px]">
+                    <div className="min-w-0 truncate">
+                      <span className="font-semibold text-on-bg">{r.name}</span>
+                      {r.note && <span className="text-muted"> · {r.note}</span>}
+                    </div>
+                    <span className="font-semibold text-primary tabular-nums shrink-0">{formatRupiah(r.price)}</span>
+                  </div>
+                ))}
+                {importModal.rows.length > 5 && (
+                  <div className="px-3 py-1.5 text-[11px] text-muted text-center">
+                    ...dan {importModal.rows.length - 5} varian lainnya
+                  </div>
+                )}
+              </div>
+
+              <div className="flex flex-col gap-2">
+                <span className="text-[12px] font-semibold text-on-bg">Pilih metode import:</span>
+                <label
+                  className={`p-3 rounded-xl border cursor-pointer flex items-start gap-2.5 transition-colors ${
+                    importModal.mode === 'keep'
+                      ? 'border-primary bg-promo-bg/50'
+                      : 'border-outline bg-bg hover:border-primary/50'
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name="importMode"
+                    checked={importModal.mode === 'keep'}
+                    onChange={() => setImportModal({ ...importModal, mode: 'keep' })}
+                    className="mt-0.5 accent-primary"
+                  />
+                  <div>
+                    <div className="text-[12.5px] font-semibold text-on-bg">Pertahankan data lama</div>
+                    <div className="text-[11.5px] text-muted">
+                      {variants.length} varian lama tetap ada, lalu ditambah {importModal.rows.length} varian hasil import.
+                    </div>
+                  </div>
+                </label>
+
+                <label
+                  className={`p-3 rounded-xl border cursor-pointer flex items-start gap-2.5 transition-colors ${
+                    importModal.mode === 'replace'
+                      ? 'border-primary bg-promo-bg/50'
+                      : 'border-outline bg-bg hover:border-primary/50'
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name="importMode"
+                    checked={importModal.mode === 'replace'}
+                    onChange={() => setImportModal({ ...importModal, mode: 'replace' })}
+                    className="mt-0.5 accent-primary"
+                  />
+                  <div>
+                    <div className="text-[12.5px] font-semibold text-on-bg">Ubah sepenuhnya dengan data baru</div>
+                    <div className="text-[11.5px] text-muted">
+                      Seluruh {variants.length} varian lama untuk <strong className="text-on-bg">{car.name}</strong> akan dihapus dan diganti dengan {importModal.rows.length} varian baru.
+                    </div>
+                  </div>
+                </label>
+              </div>
+
+              <div className="flex items-center justify-end gap-2 pt-1 border-t border-outline">
+                <button
+                  type="button"
+                  disabled={importingVars}
+                  onClick={() => setImportModal(null)}
+                  className="h-9 px-4 rounded-lg border border-outline bg-bg text-on-bg text-[12.5px] font-semibold hover:border-primary"
+                >
+                  Batal
+                </button>
+                <button
+                  type="button"
+                  disabled={importingVars}
+                  onClick={handleConfirmImport}
+                  className="h-9 px-4 rounded-lg bg-primary text-on-primary text-[12.5px] font-semibold hover:bg-primary-dark disabled:opacity-60"
+                >
+                  {importingVars ? 'Mengimpor...' : 'Terapkan Import'}
+                </button>
+              </div>
+            </div>
+          </div>,
+          document.body
+        )}
+
       {cropTarget && (
         <ImageCropModal
           file={cropTarget.file}
