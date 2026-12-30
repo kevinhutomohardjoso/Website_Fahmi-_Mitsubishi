@@ -198,11 +198,10 @@ export default function AdminCarsTab({ brands, cars, variants, colors, carPhotos
                       type="button"
                       onClick={() => setExpandedCarId(isOpen ? '' : car.id)}
                       aria-expanded={isOpen}
-                      className={`h-9 px-3.5 rounded-lg border text-[12.5px] font-semibold transition-colors ${
-                        isOpen
+                      className={`h-9 px-3.5 rounded-lg border text-[12.5px] font-semibold transition-colors ${isOpen
                           ? 'bg-primary border-primary text-on-primary'
                           : 'bg-surface border-outline text-on-surface hover:border-primary'
-                      }`}
+                        }`}
                     >
                       {isOpen ? 'Tutup' : 'Ubah'}
                     </button>
@@ -357,10 +356,10 @@ function CarEditor({ car, brands, variants, colors, photos, onSaved, notify }) {
     sort: Number(car.sort) || 0,
     specsList: Array.isArray(car.specs)
       ? car.specs.map((s) => ({
-          icon: s.icon || guessSpecIcon(s.label),
-          label: s.label || '',
-          value: s.value || '',
-        }))
+        icon: s.icon || guessSpecIcon(s.label),
+        label: s.label || '',
+        value: s.value || '',
+      }))
       : [],
   });
   const [saving, setSaving] = useState(false);
@@ -531,34 +530,92 @@ function CarEditor({ car, brands, variants, colors, photos, onSaved, notify }) {
       const wb = XLSX.read(buf, { type: 'array' });
       const firstSheet = wb.SheetNames[0];
       if (!firstSheet) throw new Error('File Excel tidak memiliki sheet.');
-      const rawRows = XLSX.utils.sheet_to_json(wb.Sheets[firstSheet], { defval: '' });
+      const grid = XLSX.utils.sheet_to_json(wb.Sheets[firstSheet], { header: 1, defval: '' });
+      const nonEmptyRows = grid.filter((r) => Array.isArray(r) && r.some((cell) => String(cell ?? '').trim() !== ''));
+      if (nonEmptyRows.length === 0) {
+        notify('File Excel kosong.', 'error');
+        return;
+      }
 
-      const pickCol = (row, keys) => {
-        const entries = Object.entries(row);
-        for (const k of keys) {
-          const found = entries.find(([ek]) => ek.trim().toLowerCase() === k);
-          if (found && String(found[1] ?? '').trim() !== '') return found[1];
-        }
-        return '';
+      const toDigits = (val) => {
+        if (typeof val === 'number' && Number.isFinite(val)) return Math.round(val);
+        const s = String(val ?? '').trim();
+        if (!s) return NaN;
+        const cleaned = s.replace(/[^\d]/g, '');
+        return cleaned ? Number(cleaned) : NaN;
       };
 
+      const isPriceCell = (val) => {
+        if (typeof val === 'number' && val >= 1000) return true;
+        const s = String(val ?? '').trim();
+        if (!s) return false;
+        // Cocok jika hanya berisi angka, "Rp", titik, koma, atau spasi
+        return /^(rp\.?\s*)?[\d.,\s]+$/i.test(s) && !Number.isNaN(toDigits(s)) && toDigits(s) >= 1000;
+      };
+
+      const headerKeywords = ['nama unit', 'nama varian', 'varian', 'nama', 'tipe', 'model', 'name', 'manual atau matic', 'transmisi', 'keterangan', 'harga', 'price', 'otr', 'wilayah'];
+      const firstRowNorm = nonEmptyRows[0].map((c) => String(c ?? '').trim().toLowerCase());
+      const hasHeader =
+        firstRowNorm.some((c) => headerKeywords.includes(c)) &&
+        !nonEmptyRows[0].some((c) => isPriceCell(c));
+
       const today = new Date().toISOString().slice(0, 10);
-      const parsed = rawRows
-        .map((row) => {
-          const name = String(pickCol(row, ['nama unit', 'nama varian', 'varian', 'nama', 'tipe', 'model', 'name'])).trim();
-          const note = String(pickCol(row, ['manual atau matic', 'transmisi / keterangan', 'transmisi', 'keterangan', 'ket', 'note', 'detail'])).trim();
-          const rawPrice = pickCol(row, ['harga', 'harga otr', 'price']);
-          const priceDigits = String(rawPrice ?? '').replace(/[^\d]/g, '');
-          const price = Number(priceDigits);
-          const price_region = String(pickCol(row, ['otr', 'wilayah otr', 'wilayah', 'area', 'region', 'price_region'])).trim();
-          const rawDate = String(pickCol(row, ['tanggal update', 'tanggal', 'update', 'price_updated_at'])).trim();
+      let parsed = [];
+
+      if (hasHeader) {
+        const findIdx = (keys) => {
+          for (const k of keys) {
+            const idx = firstRowNorm.findIndex((c) => c === k);
+            if (idx >= 0) return idx;
+          }
+          return -1;
+        };
+        const nameIdx = findIdx(['nama unit', 'nama varian', 'varian', 'nama', 'tipe', 'model', 'name']);
+        const noteIdx = findIdx(['manual atau matic', 'transmisi / keterangan', 'transmisi', 'keterangan', 'ket', 'note', 'detail']);
+        const priceIdx = findIdx(['harga', 'harga otr', 'price']);
+        const regionIdx = findIdx(['otr', 'wilayah otr', 'wilayah', 'area', 'region', 'price_region']);
+        const dateIdx = findIdx(['tanggal update', 'tanggal', 'update', 'price_updated_at']);
+
+        parsed = nonEmptyRows.slice(1).map((row) => {
+          const name = String(nameIdx >= 0 ? row[nameIdx] ?? '' : '').trim();
+          const note = String(noteIdx >= 0 ? row[noteIdx] ?? '' : '').trim();
+          const price = priceIdx >= 0 ? toDigits(row[priceIdx]) : NaN;
+          const price_region = String(regionIdx >= 0 ? row[regionIdx] ?? '' : '').trim();
+          const rawDate = String(dateIdx >= 0 ? row[dateIdx] ?? '' : '').trim();
           const price_updated_at = /^\d{4}-\d{2}-\d{2}$/.test(rawDate) ? rawDate : today;
           return { name, note, price, price_region, price_updated_at };
-        })
-        .filter((r) => r.name && Number.isFinite(r.price) && r.price >= 0);
+        });
+      } else {
+        // Tanpa header (mis: A=Nama Unit, B=Transmisi, C=OTR/Harga, D=Harga/OTR)
+        parsed = nonEmptyRows.map((row) => {
+          const name = String(row[0] ?? '').trim();
+          const note = String(row[1] ?? '').trim();
+          const cVal = row[2] ?? '';
+          const dVal = row[3] ?? '';
+          let price = NaN;
+          let price_region = '';
+
+          if (isPriceCell(dVal)) {
+            price = toDigits(dVal);
+            price_region = String(cVal).trim();
+          } else if (isPriceCell(cVal)) {
+            price = toDigits(cVal);
+            price_region = String(dVal).trim();
+          } else {
+            // Jika hanya 3 kolom (A=Nama, B=OTR, C=Harga atau A=Nama, B=Harga)
+            if (isPriceCell(row[1])) {
+              return { name, note: '', price: toDigits(row[1]), price_region: String(cVal).trim(), price_updated_at: today };
+            }
+          }
+
+          return { name, note, price, price_region, price_updated_at: today };
+        });
+      }
+
+      parsed = parsed.filter((r) => r.name && Number.isFinite(r.price) && r.price > 0);
 
       if (parsed.length === 0) {
-        notify('Tidak ada data varian valid. Pastikan ada kolom "Nama Unit" dan "Harga".', 'error');
+        notify('Tidak ada data varian valid. Gunakan format: Nama Unit | Manual/Automatic | OTR | Harga (atau Harga | OTR).', 'error');
         return;
       }
 
@@ -1020,17 +1077,17 @@ function CarEditor({ car, brands, variants, colors, photos, onSaved, notify }) {
             <input type="color" value={colorForm.hex} onChange={(e) => setColorForm({ ...colorForm, hex: e.target.value })} className="w-9 h-9 rounded border border-outline shrink-0" />
             <label className="inline-flex items-center justify-center h-9 px-3 rounded-lg border border-outline bg-surface text-[11.5px] cursor-pointer whitespace-nowrap shrink-0">
               <span>{colorForm.photoFile ? 'Foto siap' : 'Foto'}</span>
-                <input
-                  type="file"
-                  accept="image/*"
-                  onChange={(e) => {
-                    const f = e.target.files?.[0];
-                    e.target.value = '';
-                    if (f) setCropTarget({ kind: 'color', file: f });
-                  }}
-                  className="sr-only"
-                />
-              </label>
+              <input
+                type="file"
+                accept="image/*"
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  e.target.value = '';
+                  if (f) setCropTarget({ kind: 'color', file: f });
+                }}
+                className="sr-only"
+              />
+            </label>
             <button type="submit" disabled={addingColor} className="h-9 px-3.5 rounded-lg bg-text text-on-text text-[12px] font-semibold hover:bg-primary whitespace-nowrap shrink-0">
               {addingColor ? '...' : '+ Warna'}
             </button>
@@ -1248,11 +1305,10 @@ function CarEditor({ car, brands, variants, colors, photos, onSaved, notify }) {
               <div className="flex flex-col gap-2">
                 <span className="text-[12px] font-semibold text-on-bg">Pilih metode import:</span>
                 <label
-                  className={`p-3 rounded-xl border cursor-pointer flex items-start gap-2.5 transition-colors ${
-                    importModal.mode === 'keep'
+                  className={`p-3 rounded-xl border cursor-pointer flex items-start gap-2.5 transition-colors ${importModal.mode === 'keep'
                       ? 'border-primary bg-promo-bg/50'
                       : 'border-outline bg-bg hover:border-primary/50'
-                  }`}
+                    }`}
                 >
                   <input
                     type="radio"
@@ -1270,11 +1326,10 @@ function CarEditor({ car, brands, variants, colors, photos, onSaved, notify }) {
                 </label>
 
                 <label
-                  className={`p-3 rounded-xl border cursor-pointer flex items-start gap-2.5 transition-colors ${
-                    importModal.mode === 'replace'
+                  className={`p-3 rounded-xl border cursor-pointer flex items-start gap-2.5 transition-colors ${importModal.mode === 'replace'
                       ? 'border-primary bg-promo-bg/50'
                       : 'border-outline bg-bg hover:border-primary/50'
-                  }`}
+                    }`}
                 >
                   <input
                     type="radio"
