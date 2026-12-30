@@ -23,7 +23,7 @@ function readSavedFilters() {
 export default function LandingPage() {
   const { loading, error, data, reload } = useSiteData();
   const saved = useMemo(() => readSavedFilters(), []);
-  const heroTilt = useTilt3D({ maxDeg: 10, perspective: 700 });
+  const heroTilt = useTilt3D({ maxDeg: 3.5, perspective: 1100 });
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [search, setSearch] = useState(saved?.search || '');
