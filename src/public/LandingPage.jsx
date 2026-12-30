@@ -55,22 +55,63 @@ export default function LandingPage() {
     trackEvent('page_view');
   }, []);
 
-  // Scroll progress bar, Efek 3 layered lerp parallax, Efek 5 scroll-driven marquee, & Efek 1 staggered reveal
+  // Scroll progress bar, Efek 3 layered lerp parallax, Efek 11 mobile stacking cards, & Efek 1 staggered reveal
   useEffect(() => {
     if (loading || error || !introDone) return;
     const prefersMotion =
       window.matchMedia && window.matchMedia('(prefers-reduced-motion: no-preference)').matches;
     const heroEl = document.getElementById('beranda');
-    const marqueeA = document.getElementById('marqueeRowA');
-    const marqueeB = document.getElementById('marqueeRowB');
-    const marqueeWrap = document.getElementById('marqueeSection');
     const parallaxLayers = heroEl
       ? Array.from(heroEl.querySelectorAll('[data-parallax-speed]'))
       : [];
+    const stackContainers = Array.from(document.querySelectorAll('[data-stack-group]'));
 
     let rafId = null;
     let lerpedY = window.scrollY;
     let active = true;
+
+    const updateMobileStack = () => {
+      if (!prefersMotion) return;
+      const vw = window.innerWidth;
+      stackContainers.forEach((container) => {
+        const bp = container.dataset.stackGroup === 'benefits' ? 768 : 640;
+        const cards = Array.from(container.querySelectorAll(':scope > .stack-card'));
+        if (vw >= bp) {
+          cards.forEach((card) => {
+            card.style.transform = '';
+            card.style.opacity = '';
+          });
+          return;
+        }
+        cards.forEach((card, i) => {
+          const rect = card.getBoundingClientRect();
+          const stickyTop = 70 + i * 10;
+          let depth = 0;
+          for (let j = i + 1; j < cards.length; j++) {
+            const nextRect = cards[j].getBoundingClientRect();
+            const nextStickyTop = 70 + j * 10;
+            const travel = Math.max(1, rect.height);
+            const cover = (stickyTop + travel - nextRect.top) / travel;
+            if (cover > 0) {
+              depth += Math.min(1, cover);
+            } else if (nextRect.top <= nextStickyTop + 2) {
+              depth += 1;
+            }
+          }
+          depth = Math.min(depth, 2.5);
+          if (depth > 0.01) {
+            const scale = (1 - depth * 0.035).toFixed(4);
+            const shiftY = (-depth * 4).toFixed(2);
+            const opacity = Math.max(0.78, 1 - depth * 0.08).toFixed(3);
+            card.style.transform = `translate3d(0, ${shiftY}px, 0) scale(${scale})`;
+            card.style.opacity = opacity;
+          } else {
+            card.style.transform = '';
+            card.style.opacity = '';
+          }
+        });
+      });
+    };
 
     const tick = () => {
       if (!active) return;
@@ -87,7 +128,7 @@ export default function LandingPage() {
       const progress = Math.min(1, Math.max(0, lerpedY / maxScroll));
       doc.style.setProperty('--scroll-progress', progress.toFixed(4));
 
-      // Efek 3: Layered scroll parallax (lerp smooth)
+      // Efek 3: Layered scroll parallax (lerp smooth, desktop only)
       if (prefersMotion && window.innerWidth >= 1024 && heroEl) {
         const heroH = Math.max(1, heroEl.offsetHeight);
         const heroP = Math.min(1, Math.max(0, lerpedY / heroH));
@@ -100,15 +141,8 @@ export default function LandingPage() {
         });
       }
 
-      // Efek 5: Scroll-driven two-row opposing marquee
-      if (prefersMotion && marqueeA && marqueeB && marqueeWrap) {
-        const rect = marqueeWrap.getBoundingClientRect();
-        const vh = window.innerHeight || 800;
-        const p = Math.min(1, Math.max(0, (vh - rect.top) / (vh + rect.height)));
-        const shift = p * 500;
-        marqueeA.style.transform = `translate3d(${(-shift).toFixed(2)}px, 0, 0)`;
-        marqueeB.style.transform = `translate3d(${(shift - 500).toFixed(2)}px, 0, 0)`;
-      }
+      // Efek 11: Mobile-only pinned stacking cards
+      updateMobileStack();
 
       if (Math.abs(targetY - lerpedY) > 0.2) {
         rafId = requestAnimationFrame(tick);
@@ -125,13 +159,13 @@ export default function LandingPage() {
     window.addEventListener('resize', scheduleTick, { passive: true });
     scheduleTick();
 
-    // Efek 1: Staggered scroll reveal (IntersectionObserver, berulang seperti referensi HTML)
+    // Efek 1: Staggered scroll reveal (skip stack-card on mobile so it never conflicts with sticky stack)
     let rvObserver = null;
-    const revealTargets = Array.from(
-      document.querySelectorAll(
-        '#promo, #daftar-mobil .car-card, #keunggulan article, #galeri article, #tanya-jawab details, #kontak > div'
-      )
-    );
+    const isDesktopNow = window.innerWidth >= 640;
+    const revealSelector = isDesktopNow
+      ? '#promo, #daftar-mobil .car-card, #keunggulan article, #galeri article, #tanya-jawab details, #kontak > div'
+      : '#promo, #tanya-jawab details, #kontak > div';
+    const revealTargets = Array.from(document.querySelectorAll(revealSelector));
 
     if (prefersMotion && 'IntersectionObserver' in window) {
       rvObserver = new IntersectionObserver(
@@ -159,6 +193,12 @@ export default function LandingPage() {
       window.removeEventListener('resize', scheduleTick);
       parallaxLayers.forEach((layer) => {
         layer.style.transform = '';
+      });
+      stackContainers.forEach((container) => {
+        container.querySelectorAll(':scope > .stack-card').forEach((card) => {
+          card.style.transform = '';
+          card.style.opacity = '';
+        });
       });
       rvObserver?.disconnect();
     };
@@ -618,13 +658,17 @@ export default function LandingPage() {
               </div>
             ) : (
               <>
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-md items-stretch">
-                  {displayedCars.map((car) => {
+                <div
+                  data-stack-group="cars"
+                  className="mobile-stack-sm grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-md items-stretch pb-4 sm:pb-0"
+                >
+                  {displayedCars.map((car, idx) => {
                     const isLiked = likedIds.has(car.id);
                     return (
                       <article
                         key={car.id}
-                        className="car-card group h-full rounded-xl bg-bg border border-outline overflow-hidden flex flex-col shadow-sm hover:shadow-xl hover:border-primary/40 hover:-translate-y-1 transition-all duration-300"
+                        style={{ '--stack-idx': idx }}
+                        className="stack-card car-card group h-full rounded-xl bg-bg border border-outline overflow-hidden flex flex-col shadow-sm hover:shadow-xl hover:border-primary/40 hover:-translate-y-1 transition-all duration-300"
                       >
                         <div className="relative bg-surface aspect-[16/10] overflow-hidden">
                           {car.coverUrl ? (
@@ -714,40 +758,42 @@ export default function LandingPage() {
               </>
             )}
 
-            {/* Efek 5: Scroll-driven two-row opposing marquee */}
+            {/* Efek 7: Infinite marquee / ticker (mobile & desktop) */}
             {cars.length > 0 && (
               <div
                 id="marqueeSection"
-                className="mt-12 -mx-4 sm:-mx-6 lg:-mx-8 py-5 border-y border-outline/70 overflow-hidden select-none pointer-events-none"
+                className="marquee-wrap mt-12 -mx-4 sm:-mx-6 lg:-mx-8 py-5 border-y border-outline/70 overflow-hidden select-none"
                 aria-hidden="true"
               >
-                <div
-                  id="marqueeRowA"
-                  className="flex whitespace-nowrap gap-8 font-display text-[28px] sm:text-[38px] font-bold uppercase tracking-tight text-on-bg will-change-transform"
-                >
-                  {[...Array(4)].map((_, r) => (
-                    <span key={r} className="inline-flex items-center gap-8">
-                      {cars.map((c) => (
-                        <span key={`${r}-${c.id}`}>{c.name}</span>
+                <div className="marquee-track-left font-display text-[28px] sm:text-[38px] font-bold uppercase tracking-tight text-on-bg">
+                  {[0, 1].map((dup) => (
+                    <span key={dup} className="inline-flex items-center gap-8 pr-8 shrink-0">
+                      {[0, 1].map((rep) => (
+                        <span key={rep} className="inline-flex items-center gap-8">
+                          {cars.map((c) => (
+                            <span key={`${dup}-${rep}-${c.id}`}>{c.name}</span>
+                          ))}
+                        </span>
                       ))}
                     </span>
                   ))}
                 </div>
-                <div
-                  id="marqueeRowB"
-                  className="flex whitespace-nowrap gap-8 font-display text-[28px] sm:text-[38px] font-bold uppercase tracking-tight marquee-outline mt-1 will-change-transform"
-                >
-                  {[...Array(4)].map((_, r) => (
-                    <span key={r} className="inline-flex items-center gap-8">
-                      <span>Test Drive</span>
-                      <span>·</span>
-                      <span>Kredit Mudah</span>
-                      <span>·</span>
-                      <span>Unit Ready</span>
-                      <span>·</span>
-                      <span>Garansi Resmi</span>
-                      <span>·</span>
-                      <span>Promo Terbaik</span>
+                <div className="marquee-track-right font-display text-[28px] sm:text-[38px] font-bold uppercase tracking-tight marquee-outline mt-1">
+                  {[0, 1].map((dup) => (
+                    <span key={dup} className="inline-flex items-center gap-8 pr-8 shrink-0">
+                      {[0, 1].map((rep) => (
+                        <span key={rep} className="inline-flex items-center gap-8">
+                          <span>Test Drive</span>
+                          <span>·</span>
+                          <span>Kredit Mudah</span>
+                          <span>·</span>
+                          <span>Unit Ready</span>
+                          <span>·</span>
+                          <span>Garansi Resmi</span>
+                          <span>·</span>
+                          <span>Promo Terbaik</span>
+                        </span>
+                      ))}
                     </span>
                   ))}
                 </div>
@@ -767,9 +813,16 @@ export default function LandingPage() {
                 </h2>
                 {benefitsSec?.subtitle && <p className="font-body text-body-md text-muted">{benefitsSec.subtitle}</p>}
               </div>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-gutter-md">
-                {benefits.map((b) => (
-                  <article key={b.id} className="bg-bg border border-outline rounded-md p-gutter-lg flex flex-col gap-gutter-sm">
+              <div
+                data-stack-group="benefits"
+                className="mobile-stack-md grid grid-cols-1 md:grid-cols-3 gap-gutter-md pb-4 md:pb-0"
+              >
+                {benefits.map((b, idx) => (
+                  <article
+                    key={b.id}
+                    style={{ '--stack-idx': idx }}
+                    className="stack-card bg-bg border border-outline rounded-md p-gutter-lg flex flex-col gap-gutter-sm"
+                  >
                     <span className="w-11 h-11 rounded-md bg-promo-bg text-primary flex items-center justify-center">
                       <span className="material-symbols-outlined" aria-hidden="true">{b.icon || 'verified'}</span>
                     </span>
@@ -792,11 +845,18 @@ export default function LandingPage() {
               </h2>
               {gallerySec?.subtitle && <p className="font-body text-body-md text-muted">{gallerySec.subtitle}</p>}
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-md">
+            <div
+              data-stack-group="gallery"
+              className="mobile-stack-sm grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-md pb-4 sm:pb-0"
+            >
               {gallery.map((g, idx) => {
                 const test = testimonials[idx];
                 return (
-                  <article key={g.id} className="scroll-card rounded-md bg-bg border border-outline overflow-hidden flex flex-col">
+                  <article
+                    key={g.id}
+                    style={{ '--stack-idx': idx }}
+                    className="stack-card scroll-card rounded-md bg-bg border border-outline overflow-hidden flex flex-col"
+                  >
                     <div className="aspect-[4/3] bg-surface overflow-hidden">
                       <img src={g.url} alt={g.car_name || 'Serah terima'} className="w-full h-full object-cover" />
                     </div>
@@ -852,13 +912,13 @@ export default function LandingPage() {
                 {showCreditCard && (
                   <div className="lg:col-span-5 bg-bg border border-outline rounded-md p-gutter-lg flex flex-col justify-between gap-gutter-md">
                     <div className="flex flex-col gap-gutter-md">
-                      <div className="flex items-center justify-between gap-gutter-sm">
-                        <div className="flex items-center gap-gutter-xs text-primary">
-                          <span className="material-symbols-outlined text-title-lg" aria-hidden="true">description</span>
-                          <h3 className="font-headline text-title-lg text-on-bg">{creditSec?.title || 'Syarat kredit perorangan'}</h3>
+                      <div className="flex items-start justify-between gap-2.5 sm:items-center sm:gap-gutter-sm">
+                        <div className="flex items-start gap-2 min-w-0 flex-1 text-primary">
+                          <span className="material-symbols-outlined text-[22px] sm:text-title-lg shrink-0 mt-0.5 sm:mt-0" aria-hidden="true">description</span>
+                          <h3 className="font-headline text-[19px] sm:text-title-lg leading-tight text-on-bg">{creditSec?.title || 'Syarat kredit perorangan'}</h3>
                         </div>
                         {(creditSec?.subtitle ?? '2–4 Hari Kerja') && (
-                          <span className="px-2.5 py-1 rounded-full bg-promo-bg text-on-promo font-label text-caption-sm font-semibold shrink-0">
+                          <span className="px-2.5 py-1 rounded-full bg-promo-bg text-on-promo font-label text-caption-sm font-semibold shrink-0 whitespace-nowrap">
                             {creditSec?.subtitle ?? '2–4 Hari Kerja'}
                           </span>
                         )}
