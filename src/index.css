@@ -428,13 +428,14 @@ button:active:not(:disabled) {
   transform: translate(3px, -3px);
 }
 
-/* Efek 5: Outline text + Infinite marquee / ticker (HTML no. 7) */
+/* Efek 5: Solid red text + Infinite marquee / ticker (HTML no. 7) */
 .marquee-outline {
-  color: transparent;
-  -webkit-text-stroke: 1.4px var(--color-primary);
+  color: var(--color-primary);
+  -webkit-text-stroke: 0;
 }
 html[data-theme="amoled"] .marquee-outline {
-  -webkit-text-stroke: 1.4px #F28B82;
+  color: #F28B82;
+  -webkit-text-stroke: 0;
 }
 
 @keyframes marquee-left {
