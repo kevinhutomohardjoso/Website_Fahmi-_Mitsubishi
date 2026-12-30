@@ -723,7 +723,7 @@ export default function LandingPage() {
               >
                 <div
                   id="marqueeRowA"
-                  className="flex whitespace-nowrap gap-8 font-display text-[28px] sm:text-[38px] font-bold uppercase tracking-tight text-on-bg/25 will-change-transform"
+                  className="flex whitespace-nowrap gap-8 font-display text-[28px] sm:text-[38px] font-bold uppercase tracking-tight text-on-bg will-change-transform"
                 >
                   {[...Array(4)].map((_, r) => (
                     <span key={r} className="inline-flex items-center gap-8">

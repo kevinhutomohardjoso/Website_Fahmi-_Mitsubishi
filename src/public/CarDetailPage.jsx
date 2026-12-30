@@ -7,7 +7,6 @@ import { trackEvent } from '../lib/events';
 import { applyProfileBranding } from '../lib/theme';
 import { WhatsAppIcon, ThemeToggle } from '../components/Icons';
 import { LoadingState, ErrorState, EmptyState } from '../components/StatusStates';
-import { useTilt3D } from '../lib/motion';
 
 const PHOTO_GROUPS = [
   { key: 'eksterior', label: 'Eksterior' },
@@ -98,7 +97,6 @@ export default function CarDetailPage() {
   const [variantFilter, setVariantFilter] = useState('all');
   const [introDone, setIntroDone] = useState(false);
   const formOpenedRef = useRef(false);
-  const photoTilt = useTilt3D({ maxDeg: 8, perspective: 700 });
 
   useEffect(() => {
     const t = setTimeout(() => setIntroDone(true), 1800);
@@ -352,11 +350,7 @@ export default function CarDetailPage() {
         {/* 1. Foto Utama, Nama, Harga & Warna */}
         <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:items-stretch bg-bg/95 backdrop-blur-sm border border-outline rounded-2xl p-4 sm:p-5 shadow-sm">
           <div className="lg:col-span-7 flex flex-col gap-3">
-            <div
-              onPointerMove={photoTilt.onPointerMove}
-              onPointerLeave={photoTilt.onPointerLeave}
-              className="hero-card tilt-3d relative rounded-xl overflow-hidden bg-surface border border-outline"
-            >
+            <div className="hero-card relative rounded-xl overflow-hidden bg-surface border border-outline">
               {displayUrl ? (
                 <button
                   type="button"
