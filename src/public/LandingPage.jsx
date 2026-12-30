@@ -23,7 +23,7 @@ function readSavedFilters() {
 export default function LandingPage() {
   const { loading, error, data, reload } = useSiteData();
   const saved = useMemo(() => readSavedFilters(), []);
-  const heroTilt = useTilt3D({ maxDeg: 5, perspective: 900 });
+  const heroTilt = useTilt3D({ maxDeg: 10, perspective: 700 });
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [search, setSearch] = useState(saved?.search || '');
@@ -57,12 +57,13 @@ export default function LandingPage() {
 
   // Scroll progress bar, Efek 3 layered lerp parallax, Efek 5 scroll-driven marquee, & Efek 1 staggered reveal
   useEffect(() => {
-    if (loading || error) return;
+    if (loading || error || !introDone) return;
     const prefersMotion =
       window.matchMedia && window.matchMedia('(prefers-reduced-motion: no-preference)').matches;
     const heroEl = document.getElementById('beranda');
     const marqueeA = document.getElementById('marqueeRowA');
     const marqueeB = document.getElementById('marqueeRowB');
+    const marqueeWrap = document.getElementById('marqueeSection');
     const parallaxLayers = heroEl
       ? Array.from(heroEl.querySelectorAll('[data-parallax-speed]'))
       : [];
@@ -75,7 +76,7 @@ export default function LandingPage() {
       if (!active) return;
       const targetY = window.scrollY;
       const diff = targetY - lerpedY;
-      if (Math.abs(diff) > 0.25) {
+      if (Math.abs(diff) > 0.2) {
         lerpedY += diff * 0.12;
       } else {
         lerpedY = targetY;
@@ -86,6 +87,7 @@ export default function LandingPage() {
       const progress = Math.min(1, Math.max(0, lerpedY / maxScroll));
       doc.style.setProperty('--scroll-progress', progress.toFixed(4));
 
+      // Efek 3: Layered scroll parallax (lerp smooth)
       if (prefersMotion && window.innerWidth >= 1024 && heroEl) {
         const heroH = Math.max(1, heroEl.offsetHeight);
         const heroP = Math.min(1, Math.max(0, lerpedY / heroH));
@@ -93,18 +95,22 @@ export default function LandingPage() {
         const clampedY = Math.min(heroH, lerpedY);
         parallaxLayers.forEach((layer) => {
           const speed = Number(layer.dataset.parallaxSpeed) || 1;
-          const offset = (clampedY * (1 - speed) * 0.35).toFixed(2);
+          const offset = (clampedY * (1 - speed) * 0.55).toFixed(2);
           layer.style.transform = `translate3d(0, ${offset}px, 0)`;
         });
       }
 
-      if (prefersMotion && marqueeA && marqueeB) {
-        const shift = (progress * 360).toFixed(2);
-        marqueeA.style.transform = `translate3d(${-Number(shift)}px, 0, 0)`;
-        marqueeB.style.transform = `translate3d(${Number(shift) - 360}px, 0, 0)`;
+      // Efek 5: Scroll-driven two-row opposing marquee
+      if (prefersMotion && marqueeA && marqueeB && marqueeWrap) {
+        const rect = marqueeWrap.getBoundingClientRect();
+        const vh = window.innerHeight || 800;
+        const p = Math.min(1, Math.max(0, (vh - rect.top) / (vh + rect.height)));
+        const shift = p * 500;
+        marqueeA.style.transform = `translate3d(${(-shift).toFixed(2)}px, 0, 0)`;
+        marqueeB.style.transform = `translate3d(${(shift - 500).toFixed(2)}px, 0, 0)`;
       }
 
-      if (Math.abs(targetY - lerpedY) > 0.25) {
+      if (Math.abs(targetY - lerpedY) > 0.2) {
         rafId = requestAnimationFrame(tick);
       } else {
         rafId = null;
@@ -119,6 +125,7 @@ export default function LandingPage() {
     window.addEventListener('resize', scheduleTick, { passive: true });
     scheduleTick();
 
+    // Efek 1: Staggered scroll reveal (IntersectionObserver, berulang seperti referensi HTML)
     let rvObserver = null;
     const revealTargets = Array.from(
       document.querySelectorAll(
@@ -130,20 +137,17 @@ export default function LandingPage() {
       rvObserver = new IntersectionObserver(
         (entries) => {
           entries.forEach((en) => {
-            if (en.isIntersecting) {
-              en.target.classList.add('is-in');
-              rvObserver?.unobserve(en.target);
-            }
+            en.target.classList.toggle('is-in', en.isIntersecting);
           });
         },
-        { rootMargin: '60px 0px 60px 0px', threshold: 0.02 }
+        { rootMargin: '0px 0px -40px 0px', threshold: 0.05 }
       );
       revealTargets.forEach((el, idx) => {
         el.classList.add('rv');
-        el.style.transitionDelay = `${(idx % 4) * 90}ms`;
+        el.style.transitionDelay = `${(idx % 4) * 120}ms`;
         const rect = el.getBoundingClientRect();
-        if (rect.top < window.innerHeight * 0.96) el.classList.add('is-in');
-        else rvObserver.observe(el);
+        if (rect.top < window.innerHeight && rect.bottom > 0) el.classList.add('is-in');
+        rvObserver.observe(el);
       });
       document.documentElement.classList.add('rv-armed');
     }
@@ -158,7 +162,7 @@ export default function LandingPage() {
       });
       rvObserver?.disconnect();
     };
-  }, [loading, error, data.cars.length, showAllCars]);
+  }, [loading, error, introDone, data.cars.length, showAllCars]);
 
   const { profile, sections, cars, gallery, testimonials, benefits, faqs, creditDocs, promos = [] } = data;
 
@@ -303,7 +307,7 @@ export default function LandingPage() {
                 aria-hidden="true"
               />
               <div className="relative max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-16 pb-20 lg:pb-24 grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-center">
-                <div className="lg:col-span-6 flex flex-col gap-gutter-md" data-parallax-speed="0.88">
+                <div className="lg:col-span-6 flex flex-col gap-gutter-md" data-parallax-speed="0.8">
                   <div className="hero-anim-1 inline-flex items-center gap-3.5 bg-white/10 border border-white/20 rounded-2xl p-3 sm:p-3.5 shadow-[0_14px_34px_rgba(0,0,0,0.45)] w-fit hover:-translate-y-0.5 hover:border-white/30 transition-transform duration-200">
                     {profile?.photo_url && (
                       <img
@@ -426,7 +430,7 @@ export default function LandingPage() {
                 </div>
 
                 {(featuredCar || heroSec?.image_url) && (
-                  <div className="lg:col-span-6 hero-anim-media" data-parallax-speed="1.15">
+                  <div className="lg:col-span-6 hero-anim-media" data-parallax-speed="1.2">
                     <div
                       onPointerMove={heroTilt.onPointerMove}
                       onPointerLeave={heroTilt.onPointerLeave}
@@ -712,10 +716,14 @@ export default function LandingPage() {
 
             {/* Efek 5: Scroll-driven two-row opposing marquee */}
             {cars.length > 0 && (
-              <div className="mt-12 -mx-4 sm:-mx-6 lg:-mx-8 py-4 border-y border-outline/70 overflow-hidden select-none pointer-events-none" aria-hidden="true">
+              <div
+                id="marqueeSection"
+                className="mt-12 -mx-4 sm:-mx-6 lg:-mx-8 py-5 border-y border-outline/70 overflow-hidden select-none pointer-events-none"
+                aria-hidden="true"
+              >
                 <div
                   id="marqueeRowA"
-                  className="flex whitespace-nowrap gap-8 font-display text-[24px] sm:text-[32px] font-bold uppercase tracking-tight text-on-bg/15 will-change-transform"
+                  className="flex whitespace-nowrap gap-8 font-display text-[28px] sm:text-[38px] font-bold uppercase tracking-tight text-on-bg/25 will-change-transform"
                 >
                   {[...Array(4)].map((_, r) => (
                     <span key={r} className="inline-flex items-center gap-8">
@@ -727,7 +735,7 @@ export default function LandingPage() {
                 </div>
                 <div
                   id="marqueeRowB"
-                  className="flex whitespace-nowrap gap-8 font-display text-[24px] sm:text-[32px] font-bold uppercase tracking-tight marquee-outline mt-1 will-change-transform"
+                  className="flex whitespace-nowrap gap-8 font-display text-[28px] sm:text-[38px] font-bold uppercase tracking-tight marquee-outline mt-1 will-change-transform"
                 >
                   {[...Array(4)].map((_, r) => (
                     <span key={r} className="inline-flex items-center gap-8">

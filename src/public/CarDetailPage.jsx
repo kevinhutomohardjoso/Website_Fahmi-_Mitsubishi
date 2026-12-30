@@ -98,7 +98,7 @@ export default function CarDetailPage() {
   const [variantFilter, setVariantFilter] = useState('all');
   const [introDone, setIntroDone] = useState(false);
   const formOpenedRef = useRef(false);
-  const photoTilt = useTilt3D({ maxDeg: 4, perspective: 1000 });
+  const photoTilt = useTilt3D({ maxDeg: 8, perspective: 700 });
 
   useEffect(() => {
     const t = setTimeout(() => setIntroDone(true), 1800);
